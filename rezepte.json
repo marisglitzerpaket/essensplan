@@ -12,9 +12,10 @@
       {"amount": 250, "unit": "g", "name": "Suppennudeln", "cat": "Vorrat"},
       {"amount": 2, "unit": "Stück", "name": "Lorbeerblätter", "cat": "Gewürze"},
       {"amount": 1, "unit": "TL", "name": "Pfefferkörner", "cat": "Gewürze"},
-      {"amount": null, "unit": "", "name": "Salz", "cat": "Gewürze"}
+      {"amount": null, "unit": "", "name": "Salz", "cat": "Gewürze"},
+      {"amount": 2, "unit": "Stück", "name": "Baguette oder Brot", "cat": "Brot & Backwaren"}
     ],
-    "steps": "1. Suppenhuhn waschen und mit ca. 3 l kaltem Wasser, Lorbeer, Pfefferkörnern und 1 TL Salz aufsetzen.\n2. Möhren, Sellerie, Lauch und Zwiebeln grob schneiden, dazugeben und alles ca. 2 Stunden leise köcheln lassen.\n3. Huhn herausnehmen, etwas abkühlen lassen, Fleisch von Haut und Knochen lösen und klein zupfen.\n4. Für morgen: die Hälfte des Fleisches und 1 l Brühe abgedeckt in den Kühlschrank stellen (Hühnerfrikassee).\n5. Suppennudeln in der restlichen Brühe garen, übriges Fleisch dazugeben, mit Salz abschmecken und mit gehackter Petersilie servieren."
+    "steps": "1. Suppenhuhn waschen und mit ca. 3 l kaltem Wasser, Lorbeer, Pfefferkörnern und 1 TL Salz aufsetzen.\n2. Möhren, Sellerie, Lauch und Zwiebeln grob schneiden, dazugeben und alles ca. 2 Stunden leise köcheln lassen.\n3. Huhn herausnehmen, etwas abkühlen lassen, Fleisch von Haut und Knochen lösen und klein zupfen.\n4. Für morgen: die Hälfte des Fleisches und 1 l Brühe abgedeckt in den Kühlschrank stellen (Hühnerfrikassee).\n5. Suppennudeln in der restlichen Brühe garen, übriges Fleisch dazugeben, mit Salz abschmecken und mit gehackter Petersilie und Brot servieren."
   },
   {
     "name": "Hühnerfrikassee",
@@ -59,5 +60,87 @@
       {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
     ],
     "steps": "1. Paprika würfeln, Frühlingszwiebeln in Ringe schneiden.\n2. Öl in einer großen Pfanne erhitzen, Paprika und Erbsen 3 Minuten braten.\n3. Spaghetti vom Vortag dazugeben und unter Wenden knusprig braten.\n4. Eier verquirlen, darübergießen und unter Rühren stocken lassen.\n5. Mit Sojasauce abschmecken und mit Frühlingszwiebeln bestreuen."
+  },
+  {
+    "name": "Saunasuppe",
+    "ingredients": [
+      {"amount": 1000, "unit": "g", "name": "Jägermett", "cat": "Fleisch & Fisch"},
+      {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "Glas", "name": "Puszta-Salat", "cat": "Vorrat"},
+      {"amount": 400, "unit": "g", "name": "Schmelzkäse", "cat": "Kühlregal"},
+      {"amount": 500, "unit": "g", "name": "Passierte Tomaten", "cat": "Vorrat"},
+      {"amount": 2, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": 2, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 2, "unit": "Stück", "name": "Baguette oder Brot", "cat": "Brot & Backwaren"}
+    ],
+    "steps": "1. Zwiebeln würfeln. Jägermett im großen Topf in Öl krümelig und ganz durchbraten, Zwiebeln mitbraten.\n2. Passierte Tomaten, 1 l Wasser und Brühpulver dazugeben und 10 Minuten köcheln lassen.\n3. Schmelzkäse einrühren, bis er geschmolzen ist.\n4. Puszta-Salat mit etwas Flüssigkeit aus dem Glas dazugeben und 5 Minuten heiß werden lassen.\n5. Abschmecken (Vorsicht mit Salz, Mett und Käse sind schon salzig) und mit Baguette servieren."
+  },
+  {
+    "name": "Kartoffelsuppe mit Würstchen",
+    "ingredients": [
+      {"amount": 1500, "unit": "g", "name": "Kartoffeln (mehlig)", "cat": "Obst & Gemüse"},
+      {"amount": 300, "unit": "g", "name": "Möhren", "cat": "Obst & Gemüse"},
+      {"amount": 200, "unit": "g", "name": "Knollensellerie", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Stück", "name": "Lauch", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 150, "unit": "g", "name": "Speckwürfel", "cat": "Fleisch & Fisch"},
+      {"amount": 8, "unit": "Stück", "name": "Wiener Würstchen", "cat": "Fleisch & Fisch"},
+      {"amount": 200, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
+      {"amount": 2, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": null, "unit": "", "name": "Muskat", "cat": "Gewürze"},
+      {"amount": 2, "unit": "Stück", "name": "Baguette oder Brot", "cat": "Brot & Backwaren"}
+    ],
+    "steps": "1. Kartoffeln, Möhren, Sellerie und Zwiebeln schälen und würfeln, Lauch in Ringe schneiden.\n2. Speckwürfel im großen Topf knusprig auslassen, herausnehmen.\n3. Gemüse im Speckfett kurz anbraten, mit 1,5 l Wasser und Brühpulver aufgießen und 20 bis 25 Minuten weich kochen.\n4. Suppe grob oder fein pürieren, Sahne einrühren, mit Salz, Pfeffer und Muskat abschmecken.\n5. Würstchen in Scheiben schneiden und in der Suppe heiß werden lassen, nicht mehr kochen. Mit Speck bestreuen und mit Brot servieren."
+  },
+  {
+    "name": "Chicken Nuggets mit Pommes",
+    "ingredients": [
+      {"amount": 1500, "unit": "g", "name": "Pommes (TK)", "cat": "Tiefkühl"},
+      {"amount": 1200, "unit": "g", "name": "Chicken Nuggets (TK)", "cat": "Tiefkühl"},
+      {"amount": 1, "unit": "Stück", "name": "Ketchup", "cat": "Vorrat"}
+    ],
+    "steps": "1. Backofen nach Packungsangabe vorheizen (meist 200 °C Umluft).\n2. Pommes auf zwei Blechen verteilen und in den Ofen schieben.\n3. Nuggets nach Packungsangabe passend dazu backen, zwischendurch alles wenden.\n4. Pommes salzen und mit Ketchup servieren."
+  },
+  {
+    "name": "Hähnchen-Geschnetzeltes mit Reis",
+    "follow_up": "Gebratener Reis mit Hähnchen",
+    "ingredients": [
+      {"amount": 1200, "unit": "g", "name": "Hähnchenbrustfilet", "cat": "Fleisch & Fisch"},
+      {"amount": 1000, "unit": "g", "name": "Reis", "cat": "Vorrat"},
+      {"amount": 4, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 400, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
+      {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": 2, "unit": "EL", "name": "Mehl", "cat": "Vorrat"},
+      {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 1, "unit": "TL", "name": "Paprikapulver", "cat": "Gewürze"}
+    ],
+    "steps": "1. Den ganzen Reis (1000 g) kochen.\n2. Hähnchen in Streifen schneiden, portionsweise in Öl goldbraun und ganz durchbraten, salzen und pfeffern.\n3. Für morgen: die Hälfte vom Reis und ein Drittel vom Fleisch ohne Soße zügig abkühlen lassen und abgedeckt in den Kühlschrank stellen.\n4. Zwiebeln in Streifen schneiden und in der Pfanne weich braten. Mehl und Paprikapulver darüberstäuben, 300 ml Wasser, Brühpulver und Sahne einrühren und 5 Minuten köcheln lassen.\n5. Restliches Fleisch in die Soße geben, heiß werden lassen und mit Reis servieren."
+  },
+  {
+    "name": "Gebratener Reis mit Hähnchen",
+    "ingredients": [
+      {"amount": null, "unit": "", "name": "Gekochter Reis und gebratenes Hähnchen vom Vortag", "cat": "Reste"},
+      {"amount": 4, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
+      {"amount": 300, "unit": "g", "name": "Erbsen (TK)", "cat": "Tiefkühl"},
+      {"amount": 200, "unit": "g", "name": "Möhren", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Bund", "name": "Frühlingszwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 4, "unit": "EL", "name": "Sojasauce", "cat": "Vorrat"},
+      {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
+    ],
+    "steps": "1. Möhren fein würfeln, Frühlingszwiebeln in Ringe schneiden.\n2. Öl in einer großen Pfanne erhitzen, Möhren und Erbsen 4 Minuten braten.\n3. Reis vom Vortag dazugeben und unter Wenden kräftig braten.\n4. Alles zur Seite schieben, verquirlte Eier in der Pfanne stocken lassen und untermischen.\n5. Hähnchen dazugeben, alles richtig heiß werden lassen, mit Sojasauce abschmecken und mit Frühlingszwiebeln bestreuen."
+  },
+  {
+    "name": "Vanillepudding mit Schokostückchen",
+    "kind": "Nachtisch",
+    "ingredients": [
+      {"amount": 1000, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
+      {"amount": 80, "unit": "g", "name": "Speisestärke", "cat": "Vorrat"},
+      {"amount": 80, "unit": "g", "name": "Zucker", "cat": "Vorrat"},
+      {"amount": 2, "unit": "Packung", "name": "Vanillezucker", "cat": "Vorrat"},
+      {"amount": 3, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
+      {"amount": 100, "unit": "g", "name": "Schokotröpfchen", "cat": "Vorrat"},
+      {"amount": 200, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"}
+    ],
+    "steps": "1. Eier trennen, nur das Eigelb wird gebraucht. Stärke, Zucker, Vanillezucker, Eigelb und 150 ml von der Milch glatt rühren.\n2. Restliche Milch aufkochen und vom Herd nehmen.\n3. Stärkemischung einrühren und unter ständigem Rühren 1 Minute kochen lassen, bis der Pudding dick ist.\n4. In Schälchen füllen und abkühlen lassen.\n5. Sahne steif schlagen. Pudding mit Sahne und Schokostückchen servieren."
   }
 ]

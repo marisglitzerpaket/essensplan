@@ -28,7 +28,7 @@ function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add(
 function fail(e) { console.error(e); toast('Das hat leider nicht geklappt. Bitte nochmal versuchen.'); }
 var PASTELL = ['#ffd6e3', '#d4f3e6', '#d6e8ff', '#e9ddff', '#fff1bf', '#ffe0cc', '#cff3f1'];
 function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return PASTELL[h % PASTELL.length]; }
-var PLURAL = { Zehe: 'Zehen', Dose: 'Dosen', Packung: 'Packungen', Prise: 'Prisen', Scheibe: 'Scheiben', Stange: 'Stangen' };
+var PLURAL = { Glas: 'Gläser', Zehe: 'Zehen', Dose: 'Dosen', Packung: 'Packungen', Prise: 'Prisen', Scheibe: 'Scheiben', Stange: 'Stangen' };
 function unitText(u, n) { return n > 1 && PLURAL[u] ? PLURAL[u] : u; }
 function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function dayLabel(start, i) {
@@ -119,7 +119,7 @@ if (LIVE) {
       var by = {}; D.recipes.forEach(function (r) { by[r.name] = r; });
       list.forEach(function (r) {
         if (!by[r.name]) { by[r.name] = { id: 'r-' + r.name, name: r.name, image_path: null }; D.recipes.push(by[r.name]); }
-        by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || '';
+        by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || ''; by[r.name].kind = r.kind || '';
       });
       list.forEach(function (r) { by[r.name].follow_up = r.follow_up && by[r.follow_up] ? by[r.follow_up].id : null; });
       saveD();
@@ -224,17 +224,17 @@ function ask(text, okLabel) {
 }
 
 /* Auswahl eines Gerichts (Eltern und Kinder) */
-function pickRecipe(title, current, cb) {
+function pickRecipe(title, current, cb, kind) {
   var q = '';
   function grid() {
-    var list = S.recipes.filter(function (r) { return !q || r.name.toLowerCase().indexOf(q) >= 0; });
+    var list = S.recipes.filter(function (r) { return (r.kind || '') === (kind || '') && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
     return list.map(function (r) {
       var fu = rec(r.follow_up);
       return '<button type="button" class="tile' + (r.id === current ? ' sel' : '') + '" data-id="' + esc(r.id) + '">' + picHtml(r) + '<b>' + esc(r.name) + '</b>' + (fu ? '<small>Am Tag danach: ' + esc(fu.name) + '</small>' : '<small></small>') + '</button>';
     }).join('') || '<p class="empty">Kein Gericht gefunden.</p>';
   }
   openSheet('<h2>' + esc(title) + '</h2><input class="search" type="search" placeholder="Suchen …" aria-label="Gericht suchen"><div class="tiles" id="pgrid">' + grid() + '</div>' +
-    '<div class="bar">' + (current ? '<button class="btn ghost left" type="button" data-a="none">Tag leeren</button>' : '') + '<button class="btn" type="button" data-a="close">Abbrechen</button></div>');
+    '<div class="bar">' + (current ? '<button class="btn ghost left" type="button" data-a="none">' + (kind ? 'Kein Nachtisch' : 'Tag leeren') + '</button>' : '') + '<button class="btn" type="button" data-a="close">Abbrechen</button></div>');
   var sheet = $('#sheet');
   sheet.querySelector('.search').oninput = function (e) { q = e.target.value.trim().toLowerCase(); $('#pgrid').innerHTML = grid(); };
   sheet.onclick = function (e) {
@@ -309,7 +309,7 @@ function renderWeek() {
   S.plan.forEach(function (id, i) {
     var r = rec(id), lock = lockedBy(S.plan, i);
     var tag = '<span class="wtag">Tag ' + (i + 1) + '</span>' + (lock >= 0 ? '<span class="wrest">Reste</span>' : '');
-    if (r) html += '<button type="button" class="wtile" data-open="' + i + '">' + picHtml(r) + tag + '<b>' + esc(r.name) + '</b></button>';
+    if (r) html += '<button type="button" class="wtile" data-open="' + i + '">' + picHtml(r) + tag + (dessertOf(i) ? '<span class="wdes">+ Nachtisch</span>' : '') + '<b>' + esc(r.name) + '</b></button>';
     else html += '<button type="button" class="wtile empty" data-act="pick" data-i="' + i + '"><span class="wplus">+</span>' + tag + '<b>Gericht wählen</b></button>';
   });
   $('#view').innerHTML = html + '</div>';
@@ -318,12 +318,13 @@ function renderWeek() {
 /* Große Karte: Antippen dreht um */
 function openDay(i) {
   var r = rec(S.plan[i]); if (!r) return;
-  var st = S.settings, lock = lockedBy(S.plan, i);
+  var st = S.settings, lock = lockedBy(S.plan, i), de = dessertOf(i);
   var html = '<div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span><span class="date">' + esc(dayLabel(st.start_date, i)) + '</span>' +
     (lock >= 0 ? '<span class="chain">Reste von Tag ' + (lock + 1) + '</span>' : '') + '</div>' +
     '<div class="card big" data-bigflip><div class="inner">' +
     '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + picHtml(r, true) + '<div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
-    '<div class="face back">' + backHtml(r, i) + '</div></div></div><div class="bar">';
+    '<div class="face back">' + backHtml(r, i) + '</div></div></div>' +
+    '<div class="desrow">' + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') + '</div><div class="bar">';
   if (lock >= 0) html += '<span class="note left">Wird automatisch mit Tag ' + (lock + 1) + ' geplant.</span>';
   else html += '<button class="btn sm left" type="button" data-a="pick">Ändern</button>' +
     '<button class="btn sm" type="button" data-a="up" aria-label="Einen Tag früher"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
@@ -336,6 +337,11 @@ function openDay(i) {
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     var a = b.dataset.a; $('#sheet').onclick = null; closeSheet();
     if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { var p = S.plan.slice(); p[i] = id; savePlan(p); });
+    else if (a === 'despick') pickRecipe('Nachtisch für Tag ' + (i + 1), de ? de.id : null, function (id) { setDessert(i, id); }, 'Nachtisch');
+    else if (a === 'desshow') {
+      openSheet('<div class="desview">' + backHtml(de).replace('<p class="hint">Antippen zum Umdrehen.</p>', '') + '</div><div class="bar"><button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
+      $('#sheet').onclick = function (ev) { if (ev.target.closest('[data-a]')) { $('#sheet').onclick = null; closeSheet(); openDay(i); } };
+    }
     else if (a === 'up' || a === 'down') savePlan(moveBlock(S.plan.slice(), i, a === 'up' ? -1 : 1));
   };
 }
@@ -349,8 +355,8 @@ function savePlan(plan) {
 function shoppingList() {
   var map = {}, order = [];
   S.plan.forEach(function (id, i) {
-    var r = rec(id); if (!r) return;
-    (r.ingredients || []).forEach(function (it) {
+    var r = rec(id), de = dessertOf(i);
+    (r ? r.ingredients || [] : []).concat(de ? de.ingredients || [] : []).forEach(function (it) {
       if (it.cat === 'Reste' || !it.name) return;
       var unit = it.unit || '', amt = it.amount == null || it.amount === '' ? null : +it.amount;
       if (unit === 'kg') { unit = 'g'; amt = amt == null ? null : amt * 1000; }
@@ -368,6 +374,26 @@ function qtyText(x) {
   if (x.unit === 'g' && x.amt >= 1000) return fmtNum(x.amt / 1000) + ' kg';
   if (x.unit === 'ml' && x.amt >= 1000) return fmtNum(x.amt / 1000) + ' l';
   return fmtNum(x.amt) + (x.unit ? ' ' + unitText(x.unit, x.amt) : '');
+}
+/* Nachtisch zu einem Tag und Vorrats-Check: nur auf diesem Gerät */
+function desserts() { return ls.get('desserts', {}); }
+function dessertOf(i) { return rec(desserts()[i]); }
+function setDessert(i, id) { var d = desserts(); if (id) d[i] = id; else delete d[i]; ls.set('desserts', d); render(); }
+var STAPLES = [['Brot', 'Brot & Backwaren'], ['Brötchen', 'Brot & Backwaren'], ['Eier', 'Kühlregal'], ['Gouda', 'Kühlregal'], ['Butter', 'Kühlregal'], ['Hähnchenaufschnitt', 'Kühlregal'], ['Erdbeermarmelade', 'Vorrat'], ['Honig', 'Vorrat'], ['Nutella', 'Vorrat'], ['Obst', 'Obst & Gemüse'], ['Quetschies', 'Vorrat'], ['Kleine Brezeln', 'Vorrat'], ['Kekse', 'Vorrat']];
+function stapleHtml() {
+  var st = ls.get('vorrat', {}), open = STAPLES.filter(function (x) { return !st[x[0]]; });
+  if (!open.length) return '<p class="note stapledone">Frühstück und Schulbrote geprüft ✓ <button class="btn ghost sm" type="button" data-act="restaple">Nochmal prüfen</button></p>';
+  return '<section class="group staples"><h3>Frühstück, Schulbrote & Snacks</h3><p class="note">Ist davon noch genug da?</p>' + open.map(function (x) {
+    return '<div class="staple"><b>' + esc(x[0]) + '</b><button class="btn ghost sm" type="button" data-staple="' + esc(x[0]) + '" data-v="da">Ist da</button><button class="btn main sm" type="button" data-staple="' + esc(x[0]) + '" data-v="kaufen">Kaufen</button></div>';
+  }).join('') + '</section>';
+}
+function setStaple(name, v) {
+  var st = ls.get('vorrat', {}); st[name] = v; ls.set('vorrat', st);
+  if (v === 'kaufen' && !extras().some(function (x) { return x.name === name && ls.get(checkKey(), {})['extra|' + x.id] == null; })) {
+    var hit = STAPLES.filter(function (x) { return x[0] === name; })[0];
+    ls.set('extras', extras().concat([{ id: Date.now() + '-' + Math.floor(Math.random() * 1000), name: name, unit: '', amount: null, cat: hit[1] }]));
+  }
+  render();
 }
 function checkKey() { return 'checked.' + (S.settings.start_date || 'x'); }
 function isDone(x, checked) { var c = checked[x.key]; return c != null && (x.amt == null || c >= x.amt); }
@@ -392,7 +418,7 @@ function renderShop() {
   var items = shopItems(), checked = ls.get(checkKey(), {});
   var html = '<div class="vhead"><div style="flex:1 1 260px"><h2>Einkaufsliste</h2><p>Für Tag 1 bis ' + S.plan.length + ' · <span id="shopcount">' + shopCount() + '</span></p></div>' +
     '<div class="row"><button class="btn sm" type="button" data-act="copy">Liste kopieren</button><button class="btn ghost sm" type="button" data-act="uncheck">Haken entfernen</button></div></div>' +
-    '<form class="addextra" id="addextra"><input class="t" id="extraname" placeholder="Noch etwas? z. B. 2 l Milch" aria-label="Eigenen Artikel hinzufügen" autocomplete="off" enterkeyhint="done"><button class="btn main" type="submit" aria-label="Hinzufügen">+</button></form>';
+    '<form class="addextra" id="addextra"><input class="t" id="extraname" placeholder="Noch etwas? z. B. 2 l Milch" aria-label="Eigenen Artikel hinzufügen" autocomplete="off" enterkeyhint="done"><button class="btn main" type="submit" aria-label="Hinzufügen">+</button></form>' + stapleHtml();
   if (!items.length) { $('#view').innerHTML = html + '<p class="empty"><b>Noch nichts geplant</b>Wähle unter „Woche“ Gerichte aus, dann steht hier, was du kaufen musst.</p>'; return; }
   html += '<div class="shop">';
   CATS.forEach(function (c) {
@@ -605,6 +631,7 @@ document.addEventListener('click', function (e) {
   if (t.closest('#refresh')) { load().then(function () { toast('Aktualisiert'); }); return; }
   var pn = t.closest('[data-pin]'); if (pn) { pinKey(pn.dataset.pin); return; }
   var rx = t.closest('[data-rmextra]'); if (rx) { e.preventDefault(); ls.set('extras', extras().filter(function (x) { return x.id !== rx.dataset.rmextra; })); render(); return; }
+  var sp = t.closest('[data-staple]'); if (sp) { setStaple(sp.dataset.staple, sp.dataset.v); return; }
   var od = t.closest('[data-open]'); if (od) { openDay(+od.dataset.open); return; }
   var rk = t.closest('[data-rmkid]');
   if (rk) {
@@ -634,7 +661,7 @@ document.addEventListener('click', function (e) {
     S.settings.days = n; api.saveSettings({ days: n }).then(function () { return savePlan(p2); }).catch(fail);
   }
   else if (act === 'newweek') ask('Neue Woche starten? Der Plan wird geleert und heute ist Tag 1.', 'Neue Woche').then(function (ok) {
-    if (!ok) return; var ch = ls.get(checkKey(), {}); ls.set('extras', extras().filter(function (x) { return ch['extra|' + x.id] == null; })); ls.del(checkKey());
+    if (!ok) return; var ch = ls.get(checkKey(), {}); ls.set('extras', extras().filter(function (x) { return ch['extra|' + x.id] == null; })); ls.del(checkKey()); ls.del('vorrat'); ls.del('desserts');
     var p3 = S.plan.map(function () { return null; }); S.settings.start_date = todayStr();
     api.saveSettings({ start_date: S.settings.start_date }).then(function () { return savePlan(p3); }).catch(fail);
   });
@@ -643,6 +670,7 @@ document.addEventListener('click', function (e) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Liste kopiert'); }, function () { toast('Kopieren ging leider nicht'); });
     else toast('Kopieren geht in diesem Browser nicht');
   }
+  else if (act === 'restaple') { ls.del('vorrat'); render(); }
   else if (act === 'uncheck') { ls.del(checkKey()); render(); }
   else if (act === 'applyprop') {
     var p4 = S.choice.map(function (k) { return k || null; }), ids = S.proposals.map(function (x) { return x.id; });

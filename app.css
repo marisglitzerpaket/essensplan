@@ -254,3 +254,18 @@ body.kid .daynum{background:var(--band);border-radius:999px;padding:0 14px}
 
 .whead h2{white-space:nowrap}
 @media (max-width:480px){.whead{gap:6px}.whead h2{font-size:19px}}
+
+/* Vorrats-Check und Nachtisch */
+.staples{margin-bottom:18px}
+.staples .note{margin:0 0 4px}
+.staple{display:flex;align-items:center;gap:8px;min-height:52px;border-top:1px solid var(--line)}
+.staple b{flex:1;min-width:0}
+.staple .btn{flex:none}
+.stapledone{margin:0 0 16px}
+.desrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.wtile{position:relative}
+.wdes{position:absolute;left:8px;bottom:58px;background:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;color:var(--tomato-d)}
+.desview ul{list-style:none;padding:0}
+.desview li{display:flex;gap:10px;padding:4px 0}
+.desview .amt{flex:0 0 90px;font-weight:800;text-align:right}
+.desview .steps{white-space:pre-line}
