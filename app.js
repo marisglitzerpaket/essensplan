@@ -379,7 +379,7 @@ function qtyText(x) {
 function desserts() { return ls.get('desserts', {}); }
 function dessertOf(i) { return rec(desserts()[i]); }
 function setDessert(i, id) { var d = desserts(); if (id) d[i] = id; else delete d[i]; ls.set('desserts', d); render(); }
-var STAPLES = [['Brot', 'Brot & Backwaren'], ['Brötchen', 'Brot & Backwaren'], ['Eier', 'Kühlregal'], ['Gouda', 'Kühlregal'], ['Butter', 'Kühlregal'], ['Hähnchenaufschnitt', 'Kühlregal'], ['Erdbeermarmelade', 'Vorrat'], ['Honig', 'Vorrat'], ['Nutella', 'Vorrat'], ['Obst', 'Obst & Gemüse'], ['Quetschies', 'Vorrat'], ['Kleine Brezeln', 'Vorrat'], ['Kekse', 'Vorrat']];
+var STAPLES = [['Brot', 'Brot & Backwaren'], ['Toast', 'Brot & Backwaren'], ['Brötchen', 'Brot & Backwaren'], ['Eier', 'Kühlregal'], ['Gouda', 'Kühlregal'], ['Butter', 'Kühlregal'], ['Hähnchenaufschnitt', 'Kühlregal'], ['Erdbeermarmelade', 'Vorrat'], ['Honig', 'Vorrat'], ['Nutella', 'Vorrat'], ['Obst', 'Obst & Gemüse'], ['Quetschies', 'Vorrat'], ['Kleine Brezeln', 'Vorrat'], ['Kekse', 'Vorrat']];
 function stapleHtml() {
   var st = ls.get('vorrat', {}), open = STAPLES.filter(function (x) { return !st[x[0]]; });
   if (!open.length) return '<p class="note stapledone">Frühstück und Schulbrote geprüft ✓ <button class="btn ghost sm" type="button" data-act="restaple">Nochmal prüfen</button></p>';
