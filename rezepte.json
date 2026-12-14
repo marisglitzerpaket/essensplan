@@ -6,11 +6,13 @@
       {"amount": 1, "unit": "Stück", "name": "Suppenhuhn (ca. 2 kg)", "cat": "Fleisch & Fisch"},
       {"amount": 2, "unit": "Bund", "name": "Suppengrün", "cat": "Obst & Gemüse"},
       {"amount": 400, "unit": "g", "name": "Eierstich", "cat": "Kühlregal"},
-      {"amount": 400, "unit": "g", "name": "Markbällchen", "cat": "Kühlregal"},
+      {"amount": 100, "unit": "g", "name": "Butter", "cat": "Kühlregal"},
+      {"amount": 3, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
+      {"amount": 200, "unit": "g", "name": "Semmelbrösel", "cat": "Vorrat"},
       {"amount": null, "unit": "", "name": "Salz", "cat": "Gewürze"},
       {"amount": 2, "unit": "Stück", "name": "Baguette", "cat": "Brot & Backwaren"}
     ],
-    "steps": "1. Suppenhuhn waschen und mit ca. 3 l kaltem Wasser und 1 TL Salz aufsetzen.\n2. Suppengrün putzen, klein schneiden, dazugeben und alles ca. 2 Stunden leise köcheln lassen.\n3. Huhn herausnehmen, etwas abkühlen lassen, Fleisch von Haut und Knochen lösen und klein zupfen.\n4. Für morgen: die Hälfte des Fleisches und 1 l Brühe abgedeckt in den Kühlschrank stellen (Hühnerfrikassee).\n5. Markbällchen in der restlichen Brühe nach Packungsangabe gar ziehen lassen. Eierstich und übriges Fleisch dazugeben und heiß werden lassen.\n6. Mit Salz abschmecken und mit Baguette servieren."
+    "steps": "1. Suppenhuhn waschen und mit ca. 3 l kaltem Wasser und 1 TL Salz aufsetzen.\n2. Suppengrün putzen, klein schneiden, dazugeben und alles ca. 2 Stunden leise köcheln lassen.\n3. Huhn herausnehmen, etwas abkühlen lassen, Fleisch von Haut und Knochen lösen und klein zupfen.\n4. Für morgen: die Hälfte des Fleisches und 1 l Brühe abgedeckt in den Kühlschrank stellen (Hühnerfrikassee).\n5. Für die Markbällchen weiche Butter schaumig rühren, Eier, Semmelbrösel und etwas Salz unterkneten und 20 Minuten quellen lassen. Kleine Kugeln formen. Ist die Masse zu weich, mehr Semmelbrösel dazugeben.\n6. Markbällchen in der restlichen, leise siedenden Brühe ca. 10 Minuten gar ziehen lassen. Eierstich und übriges Fleisch dazugeben und heiß werden lassen.\n7. Mit Salz abschmecken und mit Baguette servieren."
   },
   {
     "name": "Hühnerfrikassee",
