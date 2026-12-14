@@ -185,10 +185,11 @@
   },
   {
     "name": "Gefüllte Zucchini",
-    "tags": ["Hackfleisch", "Ofengericht"],
+    "tags": ["Reis", "Hackfleisch", "Ofengericht"],
     "ingredients": [
       {"amount": 6, "unit": "Stück", "name": "Zucchini", "cat": "Obst & Gemüse"},
       {"amount": 750, "unit": "g", "name": "Hackfleisch (gemischt)", "cat": "Fleisch & Fisch"},
+      {"amount": 500, "unit": "g", "name": "Reis", "cat": "Vorrat"},
       {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
       {"amount": 2, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
       {"amount": 500, "unit": "g", "name": "Passierte Tomaten", "cat": "Vorrat"},
@@ -196,7 +197,7 @@
       {"amount": 2, "unit": "EL", "name": "Olivenöl", "cat": "Vorrat"},
       {"amount": 1, "unit": "TL", "name": "Oregano", "cat": "Gewürze"}
     ],
-    "steps": "1. Backofen auf 200 °C Ober-/Unterhitze vorheizen. Zucchini längs halbieren, aushöhlen und das Innere klein würfeln.\n2. Zwiebeln und Knoblauch würfeln, mit dem Hackfleisch in Olivenöl krümelig und ganz durchbraten. Zucchiniwürfel kurz mitbraten.\n3. Die Hälfte der passierten Tomaten unterrühren, mit Salz, Pfeffer und Oregano würzen.\n4. Restliche Tomaten in eine Auflaufform geben, Zucchini hineinsetzen, füllen und mit Käse bestreuen.\n5. Ca. 30 Minuten backen."
+    "steps": "1. Backofen auf 200 °C Ober-/Unterhitze vorheizen. Zucchini längs halbieren, aushöhlen und das Innere klein würfeln.\n2. Zwiebeln und Knoblauch würfeln, mit dem Hackfleisch in Olivenöl krümelig und ganz durchbraten. Zucchiniwürfel kurz mitbraten.\n3. Die Hälfte der passierten Tomaten unterrühren, mit Salz, Pfeffer und Oregano würzen.\n4. Restliche Tomaten in eine Auflaufform geben, Zucchini hineinsetzen, füllen und mit Käse bestreuen.\n5. Ca. 30 Minuten backen. Inzwischen den Reis kochen und dazu servieren."
   },
   {
     "name": "Nudel-Schinken-Auflauf",
@@ -286,8 +287,8 @@
     "name": "Fufu mit roter Fleischsoße und Spinat",
     "tags": ["Fufu", "Fleisch"],
     "ingredients": [
-      {"amount": 750, "unit": "g", "name": "Fufu-Pulver", "cat": "Vorrat"},
-      {"amount": 1000, "unit": "g", "name": "Rindergulasch", "cat": "Fleisch & Fisch"},
+      {"amount": 750, "unit": "g", "name": "Weichweizengrieß", "cat": "Vorrat"},
+      {"amount": 1200, "unit": "g", "name": "Schweinenackenkoteletts", "cat": "Fleisch & Fisch"},
       {"amount": 3, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
       {"amount": 3, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
       {"amount": 1000, "unit": "g", "name": "Passierte Tomaten", "cat": "Vorrat"},
@@ -296,14 +297,14 @@
       {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
       {"amount": 5, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
     ],
-    "steps": "1. Fleisch in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 300 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1,5 Stunden schmoren, bis das Fleisch weich ist. Mit Salz und Pfeffer abschmecken.\n3. Spinat auftauen lassen, in etwas Öl dünsten und salzen.\n4. Fufu nach Packungsangabe mit Wasser zu einem glatten, festen Teig rühren.\n5. Fufu zu Kugeln formen und mit Soße und Spinat servieren."
+    "steps": "1. Koteletts in grobe Stücke schneiden und in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 300 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1 bis 1,5 Stunden schmoren, bis das Fleisch weich ist. Mit Salz und Pfeffer abschmecken.\n3. Spinat auftauen lassen, in etwas Öl dünsten und salzen.\n4. Für das Fufu ca. 1,5 l Wasser mit etwas Salz aufkochen. Grieß nach und nach einrühren und bei kleiner Hitze kräftig rühren, bis ein glatter, fester Teig entsteht. Ist er zu fest, etwas heißes Wasser dazugeben.\n5. Fufu zu Kugeln formen und mit Soße und Spinat servieren."
   },
   {
     "name": "Fufu mit Fleisch und Erdnusssoße",
     "tags": ["Fufu", "Fleisch"],
     "ingredients": [
-      {"amount": 750, "unit": "g", "name": "Fufu-Pulver", "cat": "Vorrat"},
-      {"amount": 1000, "unit": "g", "name": "Rindergulasch", "cat": "Fleisch & Fisch"},
+      {"amount": 750, "unit": "g", "name": "Weichweizengrieß", "cat": "Vorrat"},
+      {"amount": 1200, "unit": "g", "name": "Schweinenackenkoteletts", "cat": "Fleisch & Fisch"},
       {"amount": 3, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
       {"amount": 3, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
       {"amount": 350, "unit": "g", "name": "Erdnussmus (ungesüßt)", "cat": "Vorrat"},
@@ -312,7 +313,7 @@
       {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
       {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
     ],
-    "steps": "1. Fleisch in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 700 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1,5 Stunden schmoren, bis das Fleisch weich ist.\n3. Erdnussmus mit etwas heißer Soße glatt rühren, in den Topf geben und 10 Minuten leise köcheln lassen. Dabei oft umrühren, die Soße setzt leicht an.\n4. Mit Salz und Pfeffer abschmecken.\n5. Fufu nach Packungsangabe zubereiten, zu Kugeln formen und mit der Soße servieren."
+    "steps": "1. Koteletts in grobe Stücke schneiden und in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 700 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1 bis 1,5 Stunden schmoren, bis das Fleisch weich ist.\n3. Erdnussmus mit etwas heißer Soße glatt rühren, in den Topf geben und 10 Minuten leise köcheln lassen. Dabei oft umrühren, die Soße setzt leicht an.\n4. Mit Salz und Pfeffer abschmecken.\n5. Für das Fufu ca. 1,5 l Wasser mit etwas Salz aufkochen. Grieß nach und nach einrühren und bei kleiner Hitze kräftig rühren, bis ein glatter, fester Teig entsteht. Ist er zu fest, etwas heißes Wasser dazugeben.\n6. Fufu zu Kugeln formen und mit der Soße servieren."
   },
   {
     "name": "Hawaii-Schnitzel mit Wedges und Paprika",
