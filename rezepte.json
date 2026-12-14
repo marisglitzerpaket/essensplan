@@ -287,7 +287,8 @@
     "name": "Fufu mit roter Fleischsoße und Spinat",
     "tags": ["Fufu", "Fleisch"],
     "ingredients": [
-      {"amount": 750, "unit": "g", "name": "Weichweizengrieß", "cat": "Vorrat"},
+      {"amount": 600, "unit": "g", "name": "Weichweizengrieß", "cat": "Vorrat"},
+      {"amount": 200, "unit": "g", "name": "Kartoffelmehl", "cat": "Vorrat"},
       {"amount": 1200, "unit": "g", "name": "Schweinenackenkoteletts", "cat": "Fleisch & Fisch"},
       {"amount": 3, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
       {"amount": 3, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
@@ -297,13 +298,14 @@
       {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
       {"amount": 5, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
     ],
-    "steps": "1. Koteletts in grobe Stücke schneiden und in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 300 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1 bis 1,5 Stunden schmoren, bis das Fleisch weich ist. Mit Salz und Pfeffer abschmecken.\n3. Spinat auftauen lassen, in etwas Öl dünsten und salzen.\n4. Für das Fufu ca. 1,5 l Wasser mit etwas Salz aufkochen. Grieß nach und nach einrühren und bei kleiner Hitze kräftig rühren, bis ein glatter, fester Teig entsteht. Ist er zu fest, etwas heißes Wasser dazugeben.\n5. Fufu zu Kugeln formen und mit Soße und Spinat servieren."
+    "steps": "1. Koteletts in grobe Stücke schneiden und in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 300 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1 bis 1,5 Stunden schmoren, bis das Fleisch weich ist. Mit Salz und Pfeffer abschmecken.\n3. Spinat auftauen lassen, in etwas Öl dünsten und salzen.\n4. Für das Fufu Kartoffelmehl mit 300 ml kaltem Wasser glatt rühren. Ca. 1,2 l Wasser mit etwas Salz aufkochen, das angerührte Kartoffelmehl einrühren, dann den Grieß nach und nach dazugeben und bei kleiner Hitze kräftig rühren, bis ein glatter, fester Teig entsteht. Ist er zu fest, etwas heißes Wasser dazugeben.\n5. Fufu zu Kugeln formen und mit Soße und Spinat servieren."
   },
   {
     "name": "Fufu mit Fleisch und Erdnusssoße",
     "tags": ["Fufu", "Fleisch"],
     "ingredients": [
-      {"amount": 750, "unit": "g", "name": "Weichweizengrieß", "cat": "Vorrat"},
+      {"amount": 600, "unit": "g", "name": "Weichweizengrieß", "cat": "Vorrat"},
+      {"amount": 200, "unit": "g", "name": "Kartoffelmehl", "cat": "Vorrat"},
       {"amount": 1200, "unit": "g", "name": "Schweinenackenkoteletts", "cat": "Fleisch & Fisch"},
       {"amount": 3, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
       {"amount": 3, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
@@ -313,7 +315,7 @@
       {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
       {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
     ],
-    "steps": "1. Koteletts in grobe Stücke schneiden und in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 700 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1 bis 1,5 Stunden schmoren, bis das Fleisch weich ist.\n3. Erdnussmus mit etwas heißer Soße glatt rühren, in den Topf geben und 10 Minuten leise köcheln lassen. Dabei oft umrühren, die Soße setzt leicht an.\n4. Mit Salz und Pfeffer abschmecken.\n5. Für das Fufu ca. 1,5 l Wasser mit etwas Salz aufkochen. Grieß nach und nach einrühren und bei kleiner Hitze kräftig rühren, bis ein glatter, fester Teig entsteht. Ist er zu fest, etwas heißes Wasser dazugeben.\n6. Fufu zu Kugeln formen und mit der Soße servieren."
+    "steps": "1. Koteletts in grobe Stücke schneiden und in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 700 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1 bis 1,5 Stunden schmoren, bis das Fleisch weich ist.\n3. Erdnussmus mit etwas heißer Soße glatt rühren, in den Topf geben und 10 Minuten leise köcheln lassen. Dabei oft umrühren, die Soße setzt leicht an.\n4. Mit Salz und Pfeffer abschmecken.\n5. Für das Fufu Kartoffelmehl mit 300 ml kaltem Wasser glatt rühren. Ca. 1,2 l Wasser mit etwas Salz aufkochen, das angerührte Kartoffelmehl einrühren, dann den Grieß nach und nach dazugeben und bei kleiner Hitze kräftig rühren, bis ein glatter, fester Teig entsteht. Ist er zu fest, etwas heißes Wasser dazugeben.\n6. Fufu zu Kugeln formen und mit der Soße servieren."
   },
   {
     "name": "Hawaii-Schnitzel mit Wedges und Paprika",
