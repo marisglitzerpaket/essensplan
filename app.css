@@ -1,0 +1,256 @@
+/*
+VOICE   verspielt und weich, eine Familienküche; Kinder verstehen alles über Bilder
+IDEA    Rezeptkarten aus dem Karteikasten: vorne das Bild, hinten das Rezept
+PICTURE die Woche selbst: große Bildkarten, Tag 1, Tag 2, …; jedes Kind hat sein Tier
+COLOUR  Pastell: Rosa-Kopfband mit Wellenkante (bei Kindern in ihrer Farbe), Beere als Akzent, Mint für "erledigt"
+TYPE    Baloo 2 für Titel, Nunito für Text
+LAYOUT  Karten-Raster (1–3 Spalten), feste Tab-Leiste unten für die Eltern
+*/
+:root{
+  --sun:#ffc8dd;--sun-d:#f5a9c6;--tomato:#d9467f;--tomato-d:#b8326a;--herb:#21845f;--mint:#d4f3e6;
+  --bg:#fff7fa;--card:#fff;--ink:#3a2740;--muted:#86717f;--line:#f2dbe6;--soft:#fdeef4;--sky:#d6e8ff;
+  --r:24px;--shadow:0 1px 2px rgba(90,40,80,.06),0 10px 28px rgba(150,80,130,.12);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tomato);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* Kopf */
+.top{background:var(--band,var(--sun));background-image:radial-gradient(rgba(255,255,255,.45) 2px,transparent 2.5px),radial-gradient(rgba(255,255,255,.3) 1.5px,transparent 2px);background-size:34px 34px,22px 22px;background-position:0 0,11px 13px;padding-top:env(safe-area-inset-top,0px);position:sticky;top:0;z-index:20}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-11px;height:12px;background:radial-gradient(circle at 12px 0,var(--band,var(--sun)) 11.5px,transparent 12px) 0 0/24px 12px repeat-x}
+.top-in{max-width:1240px;margin:0 auto;padding:10px max(4vw,14px);display:flex;align-items:center;gap:12px}
+.brand{font-size:30px;font-weight:800;flex:1}
+.top-r{display:flex;gap:8px;align-items:center}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.55);display:grid;place-items:center}
+.who{min-height:44px;border:0;border-radius:999px;padding:0 16px;background:var(--ink);color:#fff;font-weight:800}
+.demo{background:rgba(58,39,64,.85);color:#fff;text-align:center;font-size:14px;padding:6px 12px}
+
+main{max-width:1240px;margin:0 auto;padding:30px max(4vw,14px) calc(110px + var(--safe-b))}
+.loading,.empty{color:var(--muted);text-align:center;padding:48px 12px;font-size:18px}
+.empty b{display:block;color:var(--ink);font-family:"Baloo 2";font-size:24px;margin-bottom:4px}
+
+.vhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-bottom:18px}
+.vhead h2{font-size:clamp(32px,5vw,44px);font-weight:800;flex:1 1 260px}
+.vhead p{margin:2px 0 0;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* Knöpfe */
+.btn{min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);padding:0 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.main{background:var(--tomato);border-color:var(--tomato);color:#fff}
+.btn.main:active{background:var(--tomato-d)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--tomato-d);border-color:#f3c5bb;background:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sm{min-height:40px;padding:0 12px;font-size:15px}
+.stepper{display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:999px;background:#fff}
+.stepper button{width:44px;height:40px;border:0;background:none;font-size:22px;font-weight:800}
+.stepper span{min-width:64px;text-align:center;font-weight:700}
+
+/* Wochen-Raster */
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:22px}
+.day{display:flex;flex-direction:column;gap:8px}
+.dayhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.daynum{font-family:"Baloo 2";font-weight:800;font-size:24px}
+.date{color:var(--muted);font-weight:600;font-size:15px}
+.chain{font-size:13px;font-weight:700;color:var(--herb);background:var(--mint);border-radius:999px;padding:2px 10px}
+
+.card{position:relative;height:330px;perspective:1400px;border:0;padding:0;background:none;text-align:left;width:100%;display:block}
+.inner{position:absolute;inset:0;transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.card.flipped .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:var(--shadow);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.front{display:flex;flex-direction:column;cursor:pointer}
+.front .pic{flex:1}
+.fname{padding:12px 16px 14px;font-family:"Baloo 2";font-weight:800;font-size:23px;line-height:1.15;display:flex;justify-content:space-between;gap:8px;align-items:flex-end}
+.fname small{font:700 13px Nunito,sans-serif;color:var(--muted);white-space:nowrap;padding-bottom:3px}
+.back{transform:rotateY(180deg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px 18px;border-top:10px solid var(--sky)}
+.back h3{font-size:22px;margin-bottom:8px}
+.back h4{margin:12px 0 4px;font-size:13px;text-transform:none;color:var(--tomato-d);font-weight:800}
+.back ul{margin:0;padding:0;list-style:none}
+.back li{display:flex;gap:10px;padding:3px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.back li .amt{flex:0 0 76px;text-align:right;font-weight:800;white-space:nowrap}
+.back li.rest{color:var(--herb);font-weight:700}
+.back .steps{white-space:pre-line;font-size:15px}
+.back .hint{font-size:13px;color:var(--muted);margin-top:12px}
+
+.pic{position:relative;background:var(--soft);overflow:hidden;min-height:0}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:absolute;inset:0;display:grid;place-items:center;background:var(--soft)}
+.ph svg{width:46%;max-width:140px;height:auto}
+.credit{position:absolute;right:8px;bottom:6px;font-size:11px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+
+.slot{height:330px;border:3px dashed var(--line);border-radius:var(--r);background:transparent;display:grid;place-items:center;color:var(--muted);font-weight:800;font-size:18px;width:100%}
+.slot:hover{border-color:var(--sun-d);color:var(--ink)}
+.dayctl{display:flex;gap:8px;flex-wrap:wrap}
+.dayctl .grow{flex:1}
+
+.whead{display:flex;align-items:center;gap:6px;margin:-14px 0 12px}
+.whead h2{font-size:24px;font-weight:800;flex:1 1 auto;white-space:nowrap}
+.whead .btn.sm{padding-left:10px;padding-right:10px;white-space:nowrap;flex:none}
+.stepper.sm{flex:none}
+.stepper.sm button{width:30px;height:34px;font-size:20px}
+.stepper.sm span{min-width:50px;font-size:14px}
+.wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;--th:clamp(150px,calc((100vh - env(safe-area-inset-top,0px) - var(--safe-b) - 270px) / 3),240px)}
+@supports (height:100dvh){.wgrid{--th:clamp(150px,calc((100dvh - env(safe-area-inset-top,0px) - var(--safe-b) - 270px) / 3),240px)}}
+@media (min-width:700px){.wgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;--th:240px}}
+.wtile{position:relative;border:0;padding:0;background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;text-align:left;display:flex;flex-direction:column;height:var(--th,180px)}
+.wtile .pic{flex:1}
+.wtile b{padding:6px 10px 8px;font-family:"Baloo 2";font-size:16px;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.12em + 14px)}
+.wtag{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);border-radius:999px;padding:1px 10px;font-family:"Baloo 2";font-weight:800;font-size:15px}
+.wrest{position:absolute;right:8px;top:8px;background:var(--mint);color:var(--herb);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:800}
+.wtile.empty{background:transparent;box-shadow:none;border:3px dashed var(--line);color:var(--muted)}
+.wtile.empty b{text-align:center}
+.wplus{flex:1;display:grid;place-items:center;font-size:44px;font-weight:800;color:var(--sun-d)}
+.daysheet .card.big{height:min(64vh,560px);margin-top:10px}
+.daysheet .bar{align-items:center}
+.daysheet .bar .note{margin:0}
+
+/* Einkaufsliste */
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:18px;align-items:start}
+.group{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px}
+.group h3{font-size:21px;margin-bottom:4px}
+.item{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}
+.item input{width:24px;height:24px;accent-color:var(--herb);flex:none}
+.item .q{flex:0 0 84px;text-align:right;font-weight:800;white-space:nowrap}
+.item .n{flex:1}
+.item .d{font-size:12px;color:var(--muted);white-space:nowrap}
+.item.done .q,.item.done .n{text-decoration:line-through;color:var(--muted)}
+
+/* Rezepte */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:14px}
+.tile{border:0;padding:0;background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.tile .pic{aspect-ratio:4/3;height:auto}
+.tile .pic::before{content:"";display:block;padding-top:75%}
+.tile b{padding:8px 12px 2px;font-family:"Baloo 2";font-size:18px;line-height:1.15}
+.tile small{padding:0 12px 10px;color:var(--herb);font-weight:700;font-size:13px}
+.tile.sel{outline:4px solid var(--tomato)}
+.search{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;background:#fff;margin-bottom:14px}
+
+/* Formulare */
+label.f{display:block;font-weight:800;margin:14px 0 6px}
+.f+.note{margin-top:-2px}
+.note{font-size:14px;color:var(--muted);margin:4px 0 0}
+input.t,textarea.t,select.t{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:#fff}
+textarea.t{min-height:150px;resize:vertical;line-height:1.45}
+.photo{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.photo .pic{width:140px;height:105px;border-radius:12px;flex:none}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+/* Kinder-Verwaltung */
+.panel{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin-bottom:20px}
+.panel h3{font-size:24px;margin-bottom:6px}
+.switch{display:flex;align-items:center;gap:14px;cursor:pointer;min-height:48px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch .tr{width:64px;height:36px;border-radius:999px;background:#d9cfbf;position:relative;flex:none;transition:background .2s}
+.switch .tr::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch input:checked+.tr{background:var(--herb)}
+.switch input:checked+.tr::after{transform:translateX(28px)}
+.switch input:focus-visible+.tr{outline:3px solid var(--tomato);outline-offset:2px}
+.switch b{font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:4px 4px 4px 14px;font-weight:700}
+.chip button{width:34px;height:34px;border:0;border-radius:50%;background:#fff;font-weight:800}
+.prow{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .daynum{font-size:20px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{display:flex;align-items:center;gap:8px;border:2px solid var(--line);background:#fff;border-radius:12px;padding:4px 12px 4px 4px;min-height:52px;text-align:left}
+.opt .pic{width:44px;height:44px;border-radius:8px;flex:none}
+.opt .ph svg{width:70%}
+.opt span{display:flex;flex-direction:column;line-height:1.2}
+.opt small{color:var(--muted);font-size:12px;font-weight:700}
+.opt.on{border-color:var(--tomato);background:#fff1ed}
+.tag{white-space:nowrap;display:inline-block;margin-top:4px;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:var(--mint);color:var(--herb);align-self:flex-start}
+.tag.warn{background:#fff1ed;color:var(--tomato-d)}
+
+/* Kinderansicht */
+.hello{font-size:clamp(34px,6vw,52px);font-weight:800}
+.banner{background:var(--herb);color:#fff;border-radius:var(--r);padding:16px 18px;margin:0 0 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.banner b{font-family:"Baloo 2";font-size:24px;flex:1 1 220px}
+.banner .btn{border-color:#fff;color:var(--herb);font-size:18px}
+.kcard{border:0;padding:0;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;text-align:center;width:100%}
+.kcard .pic{height:230px}
+.kcard b{font-family:"Baloo 2";font-size:25px;padding:10px 12px 12px;line-height:1.15}
+.kcard.lock{opacity:.85}
+.kcard.lock b::after{content:" (Reste)";font-size:16px;color:var(--herb)}
+.kslot{height:290px}
+.whos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px;margin-top:20px}
+.whos button{min-height:120px;border:0;border-radius:var(--r);background:var(--card);box-shadow:var(--shadow);font:800 28px "Baloo 2",sans-serif;display:flex;align-items:center;gap:14px;padding:12px 18px;text-align:left}
+.whos .ava{width:84px;height:84px;background:rgba(255,255,255,.6)!important}
+.whos button.par{background:var(--ink);color:#fff;font-size:22px;min-height:72px;justify-content:center}
+.login{max-width:360px;margin:20px auto;text-align:center}
+.dots{display:flex;justify-content:center;gap:16px;margin:16px 0 4px}
+.dots i{width:18px;height:18px;border-radius:50%;border:3px solid var(--tomato);display:block}
+.dots i.on{background:var(--tomato)}
+.dots.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin:4px 0 16px}
+.pad button{height:72px;border-radius:50%;border:2px solid var(--line);background:#fff;font:800 28px "Baloo 2",Nunito,sans-serif}
+.pad button:active{background:var(--soft)}
+.err{color:var(--tomato-d);font-weight:700;min-height:1.5em;margin:8px 0}
+
+/* Tabs unten */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;background:#fff;border-top:2px solid var(--line);padding-bottom:var(--safe-b)}
+.tabs button{flex:1;max-width:200px;border:0;background:none;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:13px;color:var(--muted);position:relative;min-height:60px}
+.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--tomato)}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--tomato);color:#fff;border-radius:999px;font-size:12px;min-width:20px;height:20px;line-height:20px;padding:0 5px}
+
+/* Dialog */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(42,31,23,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;padding:20px max(4vw,16px) calc(24px + var(--safe-b))}
+.sheet h2{font-size:30px;margin-bottom:10px}
+.sheet .bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px;position:sticky;bottom:calc(-24px - var(--safe-b));background:var(--bg);padding:12px 0}
+.sheet .bar .left{margin-right:auto}
+@media (min-width:700px){.modal{align-items:center}.sheet{border-radius:22px;max-height:88vh}}
+
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:12px;padding:10px 18px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:600px){
+  .brand{font-size:26px}
+  .card,.slot{height:300px}
+  .kcard .pic{height:200px}
+  .prow{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.inner,.toast,.switch .tr::after{transition:none}}
+
+/* Tiere der Kinder */
+.ava{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.06)}
+.ava svg{width:82%;height:82%}
+.ava.big{width:96px;height:96px}
+.hellorow{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.kids{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}
+.kidrow{display:flex;align-items:center;gap:10px}
+.kidbtn{flex:1;display:flex;align-items:center;gap:12px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 18px 6px 6px;min-height:60px;text-align:left}
+.kidbtn b{font-size:18px}
+.stylepreview{display:flex;justify-content:center;margin:4px 0 6px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:48px;height:48px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.sw.on{box-shadow:0 0 0 3px var(--tomato)}
+.animals{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px}
+.an{border:3px solid transparent;border-radius:20px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.an svg{width:60px;height:60px}
+.an small{font-weight:800;font-size:13px}
+.an.on{border-color:var(--tomato)}
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70}
+body.kid .banner{background:#fff;color:var(--ink);box-shadow:var(--shadow);border:4px solid var(--band)}
+body.kid .banner .btn{background:var(--band);border-color:var(--band);color:var(--ink)}
+body.kid .kcard{border:4px solid #fff}
+body.kid .daynum{background:var(--band);border-radius:999px;padding:0 14px}
+
+/* Eigene Artikel auf der Einkaufsliste */
+.addextra{display:flex;gap:8px;margin:0 0 16px}
+.addextra .t{flex:1;min-width:0;font-size:17px}
+.addextra .btn{flex:none;min-width:52px;font-size:22px}
+.xdel{flex:none;border:0;background:none;color:inherit;opacity:.55;font-size:17px;min-width:44px;min-height:44px;margin:-8px -8px -8px 0;cursor:pointer}
+
+.whead h2{white-space:nowrap}
+@media (max-width:480px){.whead{gap:6px}.whead h2{font-size:19px}}

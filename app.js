@@ -1,0 +1,690 @@
+(function () {
+'use strict';
+
+/* ---------- Grundlagen ---------- */
+var CFG = window.ESSEN_CONFIG || {};
+var LIVE = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
+var CATS = ['Obst & Gemüse', 'Brot & Backwaren', 'Kühlregal', 'Fleisch & Fisch', 'Tiefkühl', 'Vorrat', 'Gewürze', 'Getränke', 'Sonstiges'];
+var GUESS = [
+  ['Tiefkühl', /\(tk\)|tiefkühl|tk-/],
+  ['Fleisch & Fisch', /hack|huhn|hähnchen|hühn|fleisch|schnitzel|wurst|speck|schinken|lachs|fisch|rind|schwein|pute|bratwurst|garnele|thunfisch/],
+  ['Kühlregal', /milch|sahne|butter|käse|parmesan|mozzarella|joghurt|quark|ei$|eier|schmand|crème|creme|frischkäse|feta/],
+  ['Brot & Backwaren', /brot|brötchen|toast|baguette|wrap|tortilla/],
+  ['Gewürze', /salz|pfeffer|paprikapulver|oregano|basilikum getr|curry|zimt|muskat|lorbeer|kümmel|chili|gewürz|brühe|thymian/],
+  ['Obst & Gemüse', /apfel|banane|zitrone|möhre|karotte|zwiebel|knoblauch|kartoffel|tomate(?!nmark)|gurke|paprika|salat|lauch|sellerie|zucchini|brokkoli|blumenkohl|spinat|petersilie|schnittlauch|basilikum|champignon|pilz|kohl|erbsen|mais|bohnen|kürbis|ingwer|frühlingszwiebel|obst|beere/],
+  ['Getränke', /saft|wasser|limo|tee$/],
+  ['Vorrat', /nudel|spaghetti|reis|mehl|zucker|öl|essig|tomatenmark|passiert|dose|linsen|sauce|soße|brühe|haferflocken|grieß|couscous/]
+];
+var UNIT_MAP = { g: 'g', gr: 'g', gramm: 'g', kg: 'kg', ml: 'ml', l: 'l', liter: 'l', st: 'Stück', 'st.': 'Stück', stk: 'Stück', 'stk.': 'Stück', 'stück': 'Stück', el: 'EL', tl: 'TL', bund: 'Bund', dose: 'Dose', dosen: 'Dose', packung: 'Packung', packungen: 'Packung', pck: 'Packung', 'pck.': 'Packung', prise: 'Prise', prisen: 'Prise', zehe: 'Zehe', zehen: 'Zehe', becher: 'Becher', glas: 'Glas', 'gläser': 'Glas', scheibe: 'Scheibe', scheiben: 'Scheibe', kopf: 'Kopf', stange: 'Stange', stangen: 'Stange' };
+
+var $ = function (s) { return document.querySelector(s); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var ls = {
+  get: function (k, d) { try { var v = localStorage.getItem('essen.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem('essen.' + k, JSON.stringify(v)); } catch (e) {} },
+  del: function (k) { try { localStorage.removeItem('essen.' + k); } catch (e) {} }
+};
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+function fail(e) { console.error(e); toast('Das hat leider nicht geklappt. Bitte nochmal versuchen.'); }
+var PASTELL = ['#ffd6e3', '#d4f3e6', '#d6e8ff', '#e9ddff', '#fff1bf', '#ffe0cc', '#cff3f1'];
+function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return PASTELL[h % PASTELL.length]; }
+var PLURAL = { Zehe: 'Zehen', Dose: 'Dosen', Packung: 'Packungen', Prise: 'Prisen', Scheibe: 'Scheiben', Stange: 'Stangen' };
+function unitText(u, n) { return n > 1 && PLURAL[u] ? PLURAL[u] : u; }
+function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function dayLabel(start, i) {
+  if (!start) return '';
+  var p = start.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + i);
+  return ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.';
+}
+function fmtNum(n) { var r = Math.round(n * 100) / 100; return String(r).replace('.', ','); }
+
+/* ---------- Zustand ---------- */
+var S = {
+  recipes: [], byId: {}, plan: [], settings: { days: 7, start_date: null, kids_open: false, kids: [], kid_style: {} },
+  who: ls.get('who', null), tab: ls.get('tab', 'woche'), session: null, proposals: [],
+  planning: false, choice: null, loaded: false
+};
+function rec(id) { return id ? S.byId[id] : null; }
+var ANIMALS = Object.keys(window.TIERE || {});
+function kidStyle(name) {
+  var st = (S.settings.kid_style || {})[name] || {}, i = Math.max(0, S.settings.kids.indexOf(name));
+  var cols = window.KINDFARBEN || [{ c: '#ffb3c8' }];
+  return { color: st.color || cols[i % cols.length].c, animal: st.animal && window.TIERE[st.animal] ? st.animal : ANIMALS[i % ANIMALS.length] };
+}
+function avatar(name, cls) { var k = kidStyle(name); return '<span class="ava ' + (cls || '') + '" style="background:' + esc(k.color) + '">' + window.tierSvg(k.animal) + '</span>'; }
+function confetti() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var c = document.createElement('canvas'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight, t0 = Date.now();
+  c.className = 'confetti'; document.body.appendChild(c);
+  var cols = ['#ffb3c8', '#cdb4fb', '#a9d6ff', '#a8e6cf', '#fff09a', '#ffc9a3', '#ff8fab'], P = [];
+  for (var i = 0; i < 150; i++) P.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.6, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6, s: 6 + Math.random() * 7, c: cols[i % cols.length], o: Math.random() > 0.5 });
+  (function frame() {
+    var t = Date.now() - t0; x.clearRect(0, 0, W, H);
+    P.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.r += 0.1; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - Math.max(0, t - 2200) / 800);
+      if (p.o) { x.beginPath(); x.arc(0, 0, p.s / 2, 0, 7); x.fill(); } else x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (t < 3000) requestAnimationFrame(frame); else c.remove();
+  })();
+}
+function setKidTheme(name) {
+  var b = document.body;
+  if (name) { b.classList.add('kid'); b.style.setProperty('--band', kidStyle(name).color); }
+  else { b.classList.remove('kid'); b.style.removeProperty('--band'); }
+}
+
+/* ---------- Datenzugriff: Supabase oder Demo ---------- */
+var api;
+if (LIVE) {
+  var sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey);
+  var chk = function (r) { if (r.error) throw r.error; return r.data; };
+  api = {
+    load: function () {
+      return Promise.all([
+        sb.from('recipes').select('*').order('name'),
+        sb.from('plan').select('*'),
+        sb.from('settings').select('*').eq('id', 1).maybeSingle()
+      ]).then(function (r) { return { recipes: chk(r[0]), planRows: chk(r[1]), settings: chk(r[2]) }; });
+    },
+    saveRecipe: function (r) {
+      var row = { name: r.name, image_path: r.image_path || null, image_credit: r.image_credit || null, ingredients: r.ingredients, steps: r.steps, follow_up: r.follow_up || null };
+      var q = r.id ? sb.from('recipes').update(row).eq('id', r.id) : sb.from('recipes').insert(row);
+      return q.select().single().then(chk);
+    },
+    deleteRecipe: function (id) { return sb.from('recipes').delete().eq('id', id).then(chk); },
+    savePlan: function (plan) {
+      var rows = plan.map(function (id, i) { return { pos: i + 1, recipe_id: id || null }; });
+      return sb.from('plan').upsert(rows).then(chk).then(function () { return sb.from('plan').delete().gt('pos', plan.length); }).then(chk);
+    },
+    saveSettings: function (part) { return sb.from('settings').update(part).eq('id', 1).then(chk); },
+    sendProposal: function (kid, days) { return sb.from('proposals').insert({ kid: kid, days: days }).then(chk); },
+    proposals: function () { return sb.from('proposals').select('*').eq('status', 'offen').order('created_at').then(chk); },
+    closeProposals: function (ids) { return ids.length ? sb.from('proposals').update({ status: 'erledigt' }).in('id', ids).then(chk) : Promise.resolve(); },
+    upload: function (id, blob) {
+      var path = id + '-' + Date.now() + '.jpg';
+      return sb.storage.from('bilder').upload(path, blob, { contentType: 'image/jpeg', upsert: true }).then(chk).then(function () { return path; });
+    },
+    imgUrl: function (p) { return sb.storage.from('bilder').getPublicUrl(p).data.publicUrl; },
+    session: function () { return sb.auth.getSession().then(function (r) { return r.data.session; }); },
+    signIn: function (pin) { return sb.auth.signInWithPassword({ email: CFG.elternEmail || 'eltern@example.com', password: 'Essensplan-' + pin }).then(chk).then(function (d) { return d.session; }); },
+    signOut: function () { return sb.auth.signOut(); }
+  };
+} else {
+  var D = null;
+  var saveD = function () { ls.set('demo', D); };
+  var demoInit = function () {
+    if (!D) D = ls.get('demo', null);
+    var fresh = !D;
+    if (fresh) D = { recipes: [], plan: [null, null, null, null, null, null, null], settings: { days: 7, start_date: todayStr(), kids_open: false, kids: ['Kind 1', 'Kind 2', 'Kind 3', 'Kind 4'], kid_style: {} }, proposals: [] };
+    // Neue und geänderte Rezepte übernehmen, der Wochenplan bleibt erhalten
+    return fetch('rezepte.json').then(function (r) { if (!r.ok) throw new Error('rezepte.json'); return r.json(); }).then(function (list) {
+      var by = {}; D.recipes.forEach(function (r) { by[r.name] = r; });
+      list.forEach(function (r) {
+        if (!by[r.name]) { by[r.name] = { id: 'r-' + r.name, name: r.name, image_path: null }; D.recipes.push(by[r.name]); }
+        by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || '';
+      });
+      list.forEach(function (r) { by[r.name].follow_up = r.follow_up && by[r.follow_up] ? by[r.follow_up].id : null; });
+      saveD();
+    }).catch(function (e) { if (!D.recipes.length) { D = null; throw e; } });
+  };
+  var later = function (v) { return Promise.resolve(v); };
+  api = {
+    load: function () {
+      return demoInit().then(function () {
+        return { recipes: D.recipes.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); }), planRows: D.plan.map(function (id, i) { return { pos: i + 1, recipe_id: id }; }), settings: D.settings };
+      });
+    },
+    saveRecipe: function (r) {
+      var copy = JSON.parse(JSON.stringify(r));
+      if (!copy.id) { copy.id = 'demo' + Date.now(); D.recipes.push(copy); }
+      else D.recipes = D.recipes.map(function (x) { return x.id === copy.id ? copy : x; });
+      saveD(); return later(copy);
+    },
+    deleteRecipe: function (id) {
+      D.recipes = D.recipes.filter(function (x) { return x.id !== id; });
+      D.recipes.forEach(function (x) { if (x.follow_up === id) x.follow_up = null; });
+      D.plan = D.plan.map(function (p) { return p === id ? null : p; }); saveD(); return later();
+    },
+    savePlan: function (plan) { D.plan = plan.slice(); saveD(); return later(); },
+    saveSettings: function (part) { for (var k in part) D.settings[k] = part[k]; saveD(); return later(); },
+    sendProposal: function (kid, days) {
+      if (!D.settings.kids_open) return Promise.reject(new Error('nicht freigegeben'));
+      D.proposals.push({ id: 'p' + Date.now(), kid: kid, days: days, status: 'offen', created_at: new Date().toISOString() }); saveD(); return later();
+    },
+    proposals: function () { return later(D.proposals.filter(function (p) { return p.status === 'offen'; })); },
+    closeProposals: function (ids) { D.proposals.forEach(function (p) { if (ids.indexOf(p.id) >= 0) p.status = 'erledigt'; }); saveD(); return later(); },
+    upload: function (id, blob) {
+      return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.readAsDataURL(blob); });
+    },
+    imgUrl: function (p) { return p; },
+    session: function () { return later(ls.get('demo.session', null)); },
+    signIn: function (pin) { if (pin !== '1234') return Promise.reject(new Error('pin')); ls.set('demo.session', { demo: true }); return later({ demo: true }); },
+    signOut: function () { ls.del('demo.session'); return later(); }
+  };
+}
+
+function load() {
+  var timer = setTimeout(function () { if (!S.loaded) $('#view').innerHTML = '<p class="empty"><b>Keine Verbindung</b>Die Daten konnten nicht geladen werden. Bitte Internet prüfen und oben auf Aktualisieren tippen.</p>'; }, 10000);
+  return api.load().then(function (d) {
+    clearTimeout(timer);
+    S.recipes = d.recipes || [];
+    S.byId = {}; S.recipes.forEach(function (r) { S.byId[r.id] = r; });
+    var st = d.settings || {};
+    S.settings = { days: st.days || 7, start_date: st.start_date || null, kids_open: !!st.kids_open, kids: st.kids || [], kid_style: st.kid_style || {} };
+    var plan = []; for (var i = 0; i < S.settings.days; i++) plan.push(null);
+    (d.planRows || []).forEach(function (row) { if (row.pos >= 1 && row.pos <= plan.length) plan[row.pos - 1] = S.byId[row.recipe_id] ? row.recipe_id : null; });
+    S.plan = plan;
+    S.loaded = true;
+    if (S.who === 'eltern' && S.session) return api.proposals().then(function (p) { S.proposals = p || []; }).catch(function () { S.proposals = []; });
+  }).then(render).catch(function (e) { clearTimeout(timer); console.error(e); $('#view').innerHTML = '<p class="empty"><b>Keine Verbindung</b>Die Daten konnten nicht geladen werden. Bitte oben auf Aktualisieren tippen.</p>'; });
+}
+
+/* ---------- Ketten (Resteessen) ---------- */
+function enforceChains(plan) {
+  for (var i = 0; i < plan.length - 1; i++) { var r = rec(plan[i]); if (r && r.follow_up && S.byId[r.follow_up]) plan[i + 1] = r.follow_up; }
+  return plan;
+}
+function lockedBy(plan, i) { var r = i > 0 ? rec(plan[i - 1]) : null; return r && r.follow_up && plan[i] === r.follow_up ? i - 1 : -1; }
+function blocks(plan) {
+  var out = [], i = 0;
+  while (i < plan.length) { var b = [plan[i]]; var j = i; while (j + 1 < plan.length && lockedBy(plan, j + 1) === j) { j++; b.push(plan[j]); } out.push(b); i = j + 1; }
+  return out;
+}
+function moveBlock(plan, dayIndex, dir) {
+  var bl = blocks(plan), pos = 0, bi = -1;
+  for (var k = 0; k < bl.length; k++) { if (dayIndex >= pos && dayIndex < pos + bl[k].length) { bi = k; break; } pos += bl[k].length; }
+  var to = bi + dir; if (bi < 0 || to < 0 || to >= bl.length) return plan;
+  var t = bl[bi]; bl[bi] = bl[to]; bl[to] = t;
+  return enforceChains([].concat.apply([], bl));
+}
+
+/* ---------- Bausteine ---------- */
+function picHtml(r, withCredit) {
+  if (r && r.image_path) {
+    return '<div class="pic"><img src="' + esc(api.imgUrl(r.image_path)) + '" alt="" loading="lazy">' + (withCredit && r.image_credit ? '<span class="credit">' + esc(r.image_credit) + '</span>' : '') + '</div>';
+  }
+  return '<div class="pic"><div class="ph" style="background:' + hue(r ? r.name : '') + '"><svg viewBox="0 0 120 120"><use href="#plate" xlink:href="#plate"/></svg></div></div>';
+}
+function amountText(it) { return it.amount == null || it.amount === '' ? '' : fmtNum(+it.amount) + (it.unit ? ' ' + unitText(it.unit, +it.amount) : ''); }
+function backHtml(r, i) {
+  var lis = (r.ingredients || []).map(function (it) {
+    return '<li class="' + (it.cat === 'Reste' ? 'rest' : '') + '"><span class="amt">' + esc(amountText(it)) + '</span><span>' + esc(it.name) + '</span></li>';
+  }).join('');
+  var fu = rec(r.follow_up);
+  return '<h3>' + esc(r.name) + '</h3><h4>Zutaten</h4><ul>' + (lis || '<li>Noch keine Zutaten eingetragen.</li>') + '</ul>' +
+    '<h4>Zubereitung</h4><div class="steps">' + (esc(r.steps) || 'Noch keine Zubereitung eingetragen.') + '</div>' +
+    (fu ? '<p class="hint">Am nächsten Tag gibt es daraus: <b>' + esc(fu.name) + '</b></p>' : '') +
+    '<p class="hint">Antippen zum Umdrehen.</p>';
+}
+function openSheet(html) { $('#sheet').innerHTML = html; $('#modal').hidden = false; document.body.style.overflow = 'hidden'; }
+function closeSheet() { $('#sheet').className = 'sheet'; $('#modal').hidden = true; $('#sheet').innerHTML = ''; document.body.style.overflow = ''; }
+function ask(text, okLabel) {
+  return new Promise(function (res) {
+    openSheet('<h2>' + esc(text) + '</h2><div class="bar"><button class="btn" type="button" data-a="no">Abbrechen</button><button class="btn main" type="button" data-a="yes">' + esc(okLabel) + '</button></div>');
+    $('#sheet').onclick = function (e) { var b = e.target.closest('[data-a]'); if (!b) return; $('#sheet').onclick = null; closeSheet(); res(b.dataset.a === 'yes'); };
+  });
+}
+
+/* Auswahl eines Gerichts (Eltern und Kinder) */
+function pickRecipe(title, current, cb) {
+  var q = '';
+  function grid() {
+    var list = S.recipes.filter(function (r) { return !q || r.name.toLowerCase().indexOf(q) >= 0; });
+    return list.map(function (r) {
+      var fu = rec(r.follow_up);
+      return '<button type="button" class="tile' + (r.id === current ? ' sel' : '') + '" data-id="' + esc(r.id) + '">' + picHtml(r) + '<b>' + esc(r.name) + '</b>' + (fu ? '<small>Am Tag danach: ' + esc(fu.name) + '</small>' : '<small></small>') + '</button>';
+    }).join('') || '<p class="empty">Kein Gericht gefunden.</p>';
+  }
+  openSheet('<h2>' + esc(title) + '</h2><input class="search" type="search" placeholder="Suchen …" aria-label="Gericht suchen"><div class="tiles" id="pgrid">' + grid() + '</div>' +
+    '<div class="bar">' + (current ? '<button class="btn ghost left" type="button" data-a="none">Tag leeren</button>' : '') + '<button class="btn" type="button" data-a="close">Abbrechen</button></div>');
+  var sheet = $('#sheet');
+  sheet.querySelector('.search').oninput = function (e) { q = e.target.value.trim().toLowerCase(); $('#pgrid').innerHTML = grid(); };
+  sheet.onclick = function (e) {
+    var t = e.target.closest('[data-id],[data-a]'); if (!t) return;
+    if (t.dataset.a === 'close') { closeSheet(); return; }
+    sheet.onclick = null; closeSheet(); cb(t.dataset.a === 'none' ? null : t.dataset.id);
+  };
+}
+
+/* ---------- Ansichten ---------- */
+function render() {
+  var who = S.who;
+  $('#demo').hidden = LIVE;
+  var whoBtn = $('#who');
+  whoBtn.hidden = !who; whoBtn.textContent = who === 'eltern' ? 'Eltern' : (who || '');
+  var parent = who === 'eltern' && S.session;
+  setKidTheme(who && who !== 'eltern' && S.settings.kids.indexOf(who) >= 0 ? who : null);
+  $('#tabs').hidden = !parent;
+  if (!S.loaded) return;
+  if (!who) return renderWho();
+  if (who === 'eltern') return S.session ? renderParent() : renderLogin();
+  if (S.settings.kids.indexOf(who) < 0 && S.settings.kids.length) { S.who = null; ls.del('who'); return renderWho(); }
+  renderKid();
+}
+
+function renderWho() {
+  var kids = S.settings.kids;
+  $('#view').innerHTML = '<h2 class="hello">Wer bist du?</h2>' +
+    '<div class="whos">' + kids.map(function (k) { return '<button type="button" data-who="' + esc(k) + '" style="background:' + esc(kidStyle(k).color) + '">' + avatar(k) + '<span>' + esc(k) + '</span></button>'; }).join('') +
+    '<button type="button" class="par" data-who="eltern">Eltern</button></div>' +
+    (kids.length ? '' : '<p class="note">Die Namen der Kinder legen die Eltern unter „Kinder“ an.</p>');
+}
+
+function renderLogin() {
+  S.pin = '';
+  var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
+  $('#view').innerHTML = '<div class="login panel"><h3>Eltern-Code</h3><p class="note">Bitte den 4-stelligen Code eingeben.' + (LIVE ? '' : ' (Demo: 1234)') + '</p>' +
+    '<div class="dots" id="dots">' + '<i></i><i></i><i></i><i></i></div><p class="err" id="lerr"></p>' +
+    '<div class="pad">' + keys.map(function (k) { return k ? '<button type="button" data-pin="' + k + '"' + (k === '⌫' ? ' aria-label="Löschen"' : '') + '>' + k + '</button>' : '<span></span>'; }).join('') + '</div>' +
+    '<div class="row" style="justify-content:center"><button class="btn ghost" type="button" data-who="">Zurück</button></div></div>';
+}
+function pinKey(k) {
+  if (S.pinBusy) return;
+  S.pin = k === '⌫' ? S.pin.slice(0, -1) : (S.pin + k).slice(0, 4);
+  $('#lerr').textContent = '';
+  var dots = document.querySelectorAll('#dots i');
+  for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < S.pin.length);
+  if (S.pin.length < 4) return;
+  S.pinBusy = true;
+  api.signIn(S.pin).then(function (s) { S.pinBusy = false; S.session = s; return load(); })
+    .catch(function () { S.pinBusy = false; S.pin = ''; renderLogin(); $('#lerr').textContent = 'Falscher Code.'; $('#dots').classList.add('shake'); });
+}
+
+function setTab(t) { S.tab = t; ls.set('tab', t); window.scrollTo(0, 0); render(); }
+
+function renderParent() {
+  if (['woche', 'einkauf', 'kinder'].indexOf(S.tab) < 0) S.tab = 'woche';
+  var tabs = document.querySelectorAll('#tabs button');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.tab === S.tab);
+  var open = latestProposals().length;
+  $('#badge').hidden = !open; $('#badge').textContent = open;
+  if (S.tab === 'einkauf') return renderShop();
+  if (S.tab === 'kinder') return renderKids();
+  renderWeek();
+}
+
+function renderWeek() {
+  var st = S.settings;
+  var html = '<div class="whead"><h2>Diese Woche</h2>' +
+    '<div class="stepper sm"><button type="button" data-act="days-" aria-label="Einen Tag weniger">−</button><span>' + st.days + ' Tage</span><button type="button" data-act="days+" aria-label="Einen Tag mehr">+</button></div>' +
+    '<button class="btn sm" type="button" data-act="newweek">Neue Woche</button></div><div class="wgrid">';
+  S.plan.forEach(function (id, i) {
+    var r = rec(id), lock = lockedBy(S.plan, i);
+    var tag = '<span class="wtag">Tag ' + (i + 1) + '</span>' + (lock >= 0 ? '<span class="wrest">Reste</span>' : '');
+    if (r) html += '<button type="button" class="wtile" data-open="' + i + '">' + picHtml(r) + tag + '<b>' + esc(r.name) + '</b></button>';
+    else html += '<button type="button" class="wtile empty" data-act="pick" data-i="' + i + '"><span class="wplus">+</span>' + tag + '<b>Gericht wählen</b></button>';
+  });
+  $('#view').innerHTML = html + '</div>';
+}
+
+/* Große Karte: Antippen dreht um */
+function openDay(i) {
+  var r = rec(S.plan[i]); if (!r) return;
+  var st = S.settings, lock = lockedBy(S.plan, i);
+  var html = '<div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span><span class="date">' + esc(dayLabel(st.start_date, i)) + '</span>' +
+    (lock >= 0 ? '<span class="chain">Reste von Tag ' + (lock + 1) + '</span>' : '') + '</div>' +
+    '<div class="card big" data-bigflip><div class="inner">' +
+    '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + picHtml(r, true) + '<div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
+    '<div class="face back">' + backHtml(r, i) + '</div></div></div><div class="bar">';
+  if (lock >= 0) html += '<span class="note left">Wird automatisch mit Tag ' + (lock + 1) + ' geplant.</span>';
+  else html += '<button class="btn sm left" type="button" data-a="pick">Ändern</button>' +
+    '<button class="btn sm" type="button" data-a="up" aria-label="Einen Tag früher"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+    '<button class="btn sm" type="button" data-a="down" aria-label="Einen Tag später">▼</button>';
+  html += '<button class="btn sm main" type="button" data-a="close">Schließen</button></div>';
+  openSheet(html);
+  $('#sheet').classList.add('daysheet');
+  $('#sheet').onclick = function (e) {
+    var c = e.target.closest('[data-bigflip]'); if (c) { c.classList.toggle('flipped'); return; }
+    var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+    var a = b.dataset.a; $('#sheet').onclick = null; closeSheet();
+    if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { var p = S.plan.slice(); p[i] = id; savePlan(p); });
+    else if (a === 'up' || a === 'down') savePlan(moveBlock(S.plan.slice(), i, a === 'up' ? -1 : 1));
+  };
+}
+
+function savePlan(plan) {
+  S.plan = enforceChains(plan); render();
+  return api.savePlan(S.plan).catch(fail);
+}
+
+/* Einkaufsliste */
+function shoppingList() {
+  var map = {}, order = [];
+  S.plan.forEach(function (id, i) {
+    var r = rec(id); if (!r) return;
+    (r.ingredients || []).forEach(function (it) {
+      if (it.cat === 'Reste' || !it.name) return;
+      var unit = it.unit || '', amt = it.amount == null || it.amount === '' ? null : +it.amount;
+      if (unit === 'kg') { unit = 'g'; amt = amt == null ? null : amt * 1000; }
+      if (unit === 'l') { unit = 'ml'; amt = amt == null ? null : amt * 1000; }
+      var key = it.name.trim().toLowerCase() + '|' + unit + '|' + (amt == null ? 'x' : 'n');
+      if (!map[key]) { map[key] = { key: key, name: it.name.trim(), unit: unit, amt: amt, cat: CATS.indexOf(it.cat) >= 0 ? it.cat : guessCat(it.name), days: [] }; order.push(key); }
+      else if (amt != null) map[key].amt += amt;
+      if (map[key].days.indexOf(i + 1) < 0) map[key].days.push(i + 1);
+    });
+  });
+  return order.map(function (k) { return map[k]; });
+}
+function qtyText(x) {
+  if (x.amt == null) return '';
+  if (x.unit === 'g' && x.amt >= 1000) return fmtNum(x.amt / 1000) + ' kg';
+  if (x.unit === 'ml' && x.amt >= 1000) return fmtNum(x.amt / 1000) + ' l';
+  return fmtNum(x.amt) + (x.unit ? ' ' + unitText(x.unit, x.amt) : '');
+}
+function checkKey() { return 'checked.' + (S.settings.start_date || 'x'); }
+function isDone(x, checked) { var c = checked[x.key]; return c != null && (x.amt == null || c >= x.amt); }
+/* Eigene Artikel (Milch, Klopapier …): nur auf diesem Gerät */
+function extras() { return ls.get('extras', []); }
+function shopItems() {
+  return shoppingList().concat(extras().map(function (x) { return { key: 'extra|' + x.id, id: x.id, name: x.name, unit: x.unit || '', amt: x.amount, cat: x.cat, days: [], extra: true }; }));
+}
+function addExtra(text) {
+  var it = parseLine(text, {}); if (!it) return false;
+  if (CATS.indexOf(it.cat) < 0) it.cat = 'Sonstiges';
+  it.id = Date.now() + '-' + Math.floor(Math.random() * 1000);
+  ls.set('extras', extras().concat([it])); return true;
+}
+
+function shopCount() {
+  var items = shopItems(), checked = ls.get(checkKey(), {});
+  var left = items.filter(function (x) { return !isDone(x, checked); }).length;
+  return items.length ? (left ? left + ' von ' + items.length + ' noch offen' : 'Alles im Wagen!') : 'noch leer';
+}
+function renderShop() {
+  var items = shopItems(), checked = ls.get(checkKey(), {});
+  var html = '<div class="vhead"><div style="flex:1 1 260px"><h2>Einkaufsliste</h2><p>Für Tag 1 bis ' + S.plan.length + ' · <span id="shopcount">' + shopCount() + '</span></p></div>' +
+    '<div class="row"><button class="btn sm" type="button" data-act="copy">Liste kopieren</button><button class="btn ghost sm" type="button" data-act="uncheck">Haken entfernen</button></div></div>' +
+    '<form class="addextra" id="addextra"><input class="t" id="extraname" placeholder="Noch etwas? z. B. 2 l Milch" aria-label="Eigenen Artikel hinzufügen" autocomplete="off" enterkeyhint="done"><button class="btn main" type="submit" aria-label="Hinzufügen">+</button></form>';
+  if (!items.length) { $('#view').innerHTML = html + '<p class="empty"><b>Noch nichts geplant</b>Wähle unter „Woche“ Gerichte aus, dann steht hier, was du kaufen musst.</p>'; return; }
+  html += '<div class="shop">';
+  CATS.forEach(function (c) {
+    var g = items.filter(function (x) { return x.cat === c; }); if (!g.length) return;
+    html += '<section class="group"><h3>' + esc(c) + '</h3>' + g.map(function (x) {
+      var done = isDone(x, checked);
+      return '<label class="item' + (done ? ' done' : '') + '"><input type="checkbox" data-key="' + esc(x.key) + '" data-amt="' + (x.amt == null ? '' : x.amt) + '"' + (done ? ' checked' : '') + '>' +
+        '<span class="q">' + esc(qtyText(x)) + '</span><span class="n">' + esc(x.name) + '</span>' +
+        (x.extra ? '<button type="button" class="xdel" data-rmextra="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' löschen">✕</button>' : '<span class="d">Tag ' + x.days.join(', ') + '</span>') + '</label>';
+    }).join('') + '</section>';
+  });
+  $('#view').innerHTML = html + '</div>';
+}
+function shopText() {
+  var items = shopItems(), out = [];
+  CATS.forEach(function (c) {
+    var g = items.filter(function (x) { return x.cat === c; }); if (!g.length) return;
+    out.push(c + ':'); g.forEach(function (x) { out.push('- ' + (qtyText(x) ? qtyText(x) + ' ' : '') + x.name); }); out.push('');
+  });
+  return out.join('\n').trim();
+}
+
+/* Rezept bearbeiten */
+function guessCat(name) {
+  var n = name.toLowerCase();
+  for (var i = 0; i < GUESS.length; i++) if (GUESS[i][1].test(n)) return GUESS[i][0];
+  return 'Sonstiges';
+}
+function parseLine(line, oldByName) {
+  var s = line.trim(); if (!s) return null;
+  var cat = null, bar = s.lastIndexOf('|');
+  if (bar > 0) { cat = s.slice(bar + 1).trim(); s = s.slice(0, bar).trim(); }
+  var m = s.match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|½|¼|¾)\s*(.*)$/), amt = null, unit = '', rest = s;
+  if (m) {
+    var a = m[1]; amt = a === '½' ? 0.5 : a === '¼' ? 0.25 : a === '¾' ? 0.75 : a.indexOf('/') > 0 ? (+a.split('/')[0] / +a.split('/')[1]) : +a.replace(',', '.');
+    rest = m[2];
+    var um = rest.match(/^(\S+)\s+(.+)$/);
+    if (um && UNIT_MAP[um[1].toLowerCase()]) { unit = UNIT_MAP[um[1].toLowerCase()]; rest = um[2]; }
+    else if (!um && UNIT_MAP[rest.toLowerCase()]) { unit = UNIT_MAP[rest.toLowerCase()]; rest = ''; }
+  }
+  rest = rest.trim(); if (!rest) return null;
+  var old = oldByName[rest.toLowerCase()];
+  if (cat) { var hit = CATS.concat(['Reste']).filter(function (c) { return c.toLowerCase() === cat.toLowerCase(); })[0]; cat = hit || null; }
+  return { amount: amt, unit: unit, name: rest, cat: cat || (old && old.cat) || guessCat(rest) };
+}
+function lineOf(it) { return ((amountText(it) ? amountText(it) + ' ' : '') + it.name + (it.cat === 'Reste' ? ' | Reste' : '')); }
+
+function editRecipe(id) {
+  var r = id ? JSON.parse(JSON.stringify(rec(id))) : { name: '', ingredients: [], steps: '', follow_up: null, image_path: null };
+  var opts = '<option value="">Kein Resteessen</option>' + S.recipes.filter(function (x) { return x.id !== r.id; }).map(function (x) {
+    return '<option value="' + esc(x.id) + '"' + (x.id === r.follow_up ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+  }).join('');
+  openSheet('<form id="recform"><h2>' + (id ? 'Rezept bearbeiten' : 'Neues Rezept') + '</h2>' +
+    '<label class="f" for="rn">Name</label><input class="t" id="rn" required value="' + esc(r.name) + '">' +
+    '<label class="f">Bild</label><div class="photo"><span id="rpic">' + picHtml(r) + '</span><span class="row"><span class="btn filebtn">Foto wählen<input type="file" accept="image/*" id="rfile"></span>' +
+    (r.image_path ? '<button class="btn ghost" type="button" id="rnopic">Bild entfernen</button>' : '') + '</span></div>' +
+    '<label class="f" for="ri">Zutaten (für die ganze Familie)</label><p class="note">Eine Zutat pro Zeile, z. B. „500 g Hackfleisch“ oder „2 Zehen Knoblauch“. Zutaten, die vom Vortag übrig sind: „Gekochter Reis | Reste“. Die kommen nicht auf die Einkaufsliste.</p>' +
+    '<textarea class="t" id="ri">' + esc((r.ingredients || []).map(lineOf).join('\n')) + '</textarea>' +
+    '<label class="f" for="rs">Zubereitung</label><textarea class="t" id="rs">' + esc(r.steps) + '</textarea>' +
+    '<label class="f" for="rf">Am nächsten Tag gibt es daraus</label><select class="t" id="rf">' + opts + '</select>' +
+    '<p class="note">Wird dieses Gericht geplant, kommt das Resteessen automatisch auf den Tag danach.</p>' +
+    '<div class="bar">' + (id ? '<button class="btn danger left" type="button" id="rdel">Löschen</button>' : '') +
+    '<button class="btn" type="button" id="rcancel">Abbrechen</button><button class="btn main" type="submit">Speichern</button></div></form>');
+  var newBlob = null, removePic = false;
+  $('#rcancel').onclick = closeSheet;
+  $('#rfile').onchange = function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    resize(f, 1200).then(function (b) { newBlob = b; removePic = false; $('#rpic').innerHTML = '<div class="pic"><img src="' + URL.createObjectURL(b) + '" alt=""></div>'; }).catch(function () { toast('Das Bild konnte nicht gelesen werden.'); });
+  };
+  if ($('#rnopic')) $('#rnopic').onclick = function () { removePic = true; newBlob = null; $('#rpic').innerHTML = picHtml({ name: r.name }); };
+  if ($('#rdel')) $('#rdel').onclick = function () {
+    ask('„' + r.name + '“ wirklich löschen?', 'Löschen').then(function (ok) {
+      if (!ok) return editRecipe(id);
+      api.deleteRecipe(id).then(function () { toast('Rezept gelöscht'); return load(); }).catch(fail);
+    });
+  };
+  $('#recform').onsubmit = function (e) {
+    e.preventDefault();
+    var oldByName = {}; (r.ingredients || []).forEach(function (it) { oldByName[it.name.toLowerCase()] = it; });
+    r.name = $('#rn').value.trim();
+    if (!r.name) return;
+    if (S.recipes.some(function (x) { return x.id !== r.id && x.name.toLowerCase() === r.name.toLowerCase(); })) { toast('Ein Rezept mit diesem Namen gibt es schon.'); return; }
+    r.ingredients = $('#ri').value.split('\n').map(function (l) { return parseLine(l, oldByName); }).filter(Boolean);
+    r.steps = $('#rs').value.trim();
+    r.follow_up = $('#rf').value || null;
+    if (removePic) { r.image_path = null; r.image_credit = null; }
+    var btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Speichert …';
+    var p = newBlob ? api.upload(r.id || 'neu', newBlob).then(function (path) { r.image_path = path; r.image_credit = null; }) : Promise.resolve();
+    p.then(function () { return api.saveRecipe(r); }).then(function () { closeSheet(); toast('Gespeichert'); return load(); })
+      .catch(function (err) { btn.disabled = false; btn.textContent = 'Speichern'; fail(err); });
+  };
+}
+function resize(file, max) {
+  return new Promise(function (res, rej) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      c.toBlob(function (b) { b ? res(b) : rej(new Error('toBlob')); }, 'image/jpeg', 0.85);
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+
+/* Kinder-Verwaltung und Vorschläge */
+function latestProposals() {
+  var by = {};
+  S.proposals.forEach(function (p) { if (!by[p.kid] || p.created_at > by[p.kid].created_at) by[p.kid] = p; });
+  return Object.keys(by).map(function (k) { return by[k]; });
+}
+function proposalRows() {
+  var props = latestProposals();
+  return S.plan.map(function (cur, i) {
+    var picks = {};
+    props.forEach(function (p) { var id = (p.days || [])[i] || null; if (id && !S.byId[id]) id = null; (picks[id || ''] = picks[id || ''] || []).push(p.kid); });
+    var keys = Object.keys(picks), agree = keys.length === 1 && keys[0] !== '';
+    return { i: i, cur: cur, picks: picks, agree: agree, same: agree && keys[0] === (cur || '') };
+  });
+}
+function renderKids() {
+  var st = S.settings, props = latestProposals();
+  var html = '<div class="vhead"><h2>Kinder</h2></div>' +
+    '<section class="panel"><h3>Mitplanen</h3><label class="switch"><input type="checkbox" id="kopen"' + (st.kids_open ? ' checked' : '') + '><span class="tr"></span><b>' + (st.kids_open ? 'Die Kinder dürfen gerade mitplanen' : 'Mitplanen ist gesperrt') + '</b></label>' +
+    '<p class="note">Nur wenn das an ist, können die Kinder einen Vorschlag schicken. Sonst sehen sie nur den Plan.</p>' +
+    '<h3 style="margin-top:16px;font-size:20px">Kinder</h3><p class="note">Antippen, um Farbe und Tier auszusuchen.</p><div class="kids">' + st.kids.map(function (k, i) {
+      return '<div class="kidrow"><button type="button" class="kidbtn" data-style="' + i + '">' + avatar(k) + '<b>' + esc(k) + '</b></button><button type="button" class="btn ghost sm" data-rmkid="' + i + '" aria-label="' + esc(k) + ' entfernen">Entfernen</button></div>';
+    }).join('') + '</div>' +
+    '<form class="row" id="addkid"><input class="t" id="kidname" placeholder="Name" style="max-width:220px" aria-label="Name eines Kindes"><button class="btn" type="submit">Hinzufügen</button></form></section>';
+  html += '<section class="panel"><h3>Vorschläge</h3>';
+  if (!props.length) html += '<p class="note">Noch keine Vorschläge. ' + (st.kids_open ? 'Die Kinder können jetzt auf ihren Geräten planen.' : 'Schalte oben „Mitplanen“ ein, damit die Kinder planen können.') + '</p>';
+  else {
+    if (S.choice && S.choice.length !== S.plan.length) S.choice = null;
+    if (!S.choice) S.choice = proposalRows().map(function (row) { return row.agree ? Object.keys(row.picks)[0] : (row.cur || ''); });
+    html += '<p class="note">Von ' + props.map(function (p) { return esc(p.kid); }).join(', ') + '. Wo sich alle einig sind, ist der Vorschlag schon ausgewählt. Sonst entscheidest du. Ausgewählt ist das Gericht mit rotem Rand.</p>';
+    proposalRows().forEach(function (row) {
+      var keys = Object.keys(row.picks); if (keys.indexOf(row.cur || '') < 0) keys.unshift(row.cur || '');
+      var tag = row.same ? '<span class="tag">Wie geplant</span>' : row.agree ? '<span class="tag">Alle einig</span>' : '<span class="tag warn">Du entscheidest</span>';
+      html += '<div class="prow"><div><div class="daynum">Tag ' + (row.i + 1) + '</div>' + tag + '</div><div class="opts">' + keys.map(function (k) {
+        var r = rec(k), who = row.picks[k] || [], label = [];
+        if (k === (row.cur || '')) label.push('dein Plan');
+        if (who.length) label.push(who.join(', '));
+        return '<button type="button" class="opt' + (S.choice[row.i] === k ? ' on' : '') + '" data-pick="' + row.i + '" data-id="' + esc(k) + '">' + picHtml(r) + '<span>' + esc(r ? r.name : 'Nichts') + '<small>' + esc(label.join(' · ')) + '</small></span></button>';
+      }).join('') + '</div></div>';
+    });
+    html += '<div class="row" style="margin-top:14px"><button class="btn main" type="button" data-act="applyprop">In den Plan übernehmen</button><button class="btn ghost" type="button" data-act="dropprop">Vorschläge verwerfen</button></div>' +
+      '<p class="note">Resteessen kommen beim Übernehmen automatisch auf den Tag danach.</p>';
+  }
+  $('#view').innerHTML = html + '</section><p class="note" style="text-align:center"><button class="btn ghost sm" type="button" data-act="logout">Abmelden</button></p>';
+}
+
+function editKidStyle(name) {
+  var cur = kidStyle(name), sel = { color: cur.color, animal: cur.animal };
+  function draw() {
+    $('#sheet').innerHTML = '<h2>' + esc(name) + '</h2><div class="stylepreview">' + '<span class="ava big" style="background:' + esc(sel.color) + '">' + window.tierSvg(sel.animal) + '</span></div>' +
+      '<label class="f">Farbe</label><div class="swatches">' + window.KINDFARBEN.map(function (c) {
+        return '<button type="button" class="sw' + (c.c === sel.color ? ' on' : '') + '" data-col="' + c.c + '" style="background:' + c.c + '" aria-label="' + esc(c.name) + '"></button>';
+      }).join('') + '</div>' +
+      '<label class="f">Tier</label><div class="animals">' + ANIMALS.map(function (a) {
+        return '<button type="button" class="an' + (a === sel.animal ? ' on' : '') + '" data-ani="' + a + '" style="background:' + esc(sel.color) + '">' + window.tierSvg(a) + '<small>' + esc(window.TIERE[a].name) + '</small></button>';
+      }).join('') + '</div>' +
+      '<div class="bar"><button class="btn" type="button" data-a="close">Abbrechen</button><button class="btn main" type="button" data-a="save">Speichern</button></div>';
+  }
+  openSheet(''); draw();
+  $('#sheet').onclick = function (e) {
+    var b = e.target.closest('[data-col],[data-ani],[data-a]'); if (!b) return;
+    if (b.dataset.col) { sel.color = b.dataset.col; draw(); return; }
+    if (b.dataset.ani) { sel.animal = b.dataset.ani; draw(); return; }
+    $('#sheet').onclick = null; closeSheet();
+    if (b.dataset.a !== 'save') return;
+    var ks = JSON.parse(JSON.stringify(S.settings.kid_style || {})); ks[name] = sel;
+    S.settings.kid_style = ks; render(); api.saveSettings({ kid_style: ks }).catch(fail);
+  };
+}
+
+/* Kinderansicht */
+function draftKey() { return 'draft.' + S.who + '.' + (S.settings.start_date || 'x'); }
+function renderKid() {
+  var st = S.settings, name = S.who;
+  if (!st.kids_open) S.planning = false;
+  var plan = S.planning ? ls.get(draftKey(), null) || S.plan.slice() : S.plan;
+  if (plan.length !== S.plan.length) plan = S.plan.slice();
+  var sent = ls.get('sent.' + name, null);
+  var html = '<div class="hellorow">' + avatar(name, 'big') + '<h2 class="hello">Hallo ' + esc(name) + '!</h2></div>';
+  if (st.kids_open && !S.planning) {
+    html += '<div class="banner"><b>' + (sent && sent === st.start_date ? 'Dein Vorschlag ist angekommen. Du kannst ihn noch ändern.' : 'Du darfst mitplanen!') + '</b><button class="btn" type="button" data-act="kplan">Mitplanen</button></div>';
+  }
+  if (S.planning) html += '<div class="banner"><b>Tippe auf einen Tag und such dir ein Essen aus.</b><button class="btn" type="button" data-act="ksend">Vorschlag senden</button><button class="btn" type="button" data-act="kstop">Abbrechen</button></div>';
+  else html += '<p class="note" style="font-size:18px;margin:4px 0 18px">Das gibt es diese Woche zu essen:</p>';
+  html += '<div class="days">';
+  plan.forEach(function (id, i) {
+    var r = rec(id), lock = lockedBy(plan, i) >= 0;
+    html += '<div class="day"><div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span></div>';
+    if (r) html += '<button type="button" class="kcard' + (lock ? ' lock' : '') + '"' + (S.planning && !lock ? ' data-kpick="' + i + '"' : ' tabindex="-1"') + '>' + picHtml(r) + '<b>' + esc(r.name) + '</b></button>';
+    else html += S.planning ? '<button class="slot kslot" type="button" data-kpick="' + i + '">+ Essen aussuchen</button>' : '<div class="slot kslot">Noch offen</div>';
+    html += '</div>';
+  });
+  $('#view').innerHTML = html + '</div>';
+}
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (t.closest('#modal') && t.id === 'modal') { closeSheet(); return; }
+  if (t.closest('#sheet')) return;
+  var tab = t.closest('[data-tab]'); if (tab) { setTab(tab.dataset.tab); return; }
+  var w = t.closest('[data-who]');
+  if (w) { S.who = w.dataset.who || null; S.who ? ls.set('who', S.who) : ls.del('who'); S.planning = false; if (S.who === 'eltern') S.tab = 'woche'; load(); return; }
+  if (t.closest('#who')) { if (S.planning) return; S.who = null; ls.del('who'); render(); return; }
+  if (t.closest('#refresh')) { load().then(function () { toast('Aktualisiert'); }); return; }
+  var pn = t.closest('[data-pin]'); if (pn) { pinKey(pn.dataset.pin); return; }
+  var rx = t.closest('[data-rmextra]'); if (rx) { e.preventDefault(); ls.set('extras', extras().filter(function (x) { return x.id !== rx.dataset.rmextra; })); render(); return; }
+  var od = t.closest('[data-open]'); if (od) { openDay(+od.dataset.open); return; }
+  var rk = t.closest('[data-rmkid]');
+  if (rk) {
+    var kn = S.settings.kids[+rk.dataset.rmkid];
+    ask(kn + ' aus der Liste entfernen?', 'Entfernen').then(function (ok) {
+      if (!ok) return; var kids = S.settings.kids.filter(function (k) { return k !== kn; });
+      var ks = JSON.parse(JSON.stringify(S.settings.kid_style || {})); delete ks[kn];
+      S.settings.kids = kids; S.settings.kid_style = ks; render(); api.saveSettings({ kids: kids, kid_style: ks }).catch(fail);
+    });
+    return;
+  }
+  var sy = t.closest('[data-style]'); if (sy) { editKidStyle(S.settings.kids[+sy.dataset.style]); return; }
+  var pk = t.closest('[data-pick]'); if (pk) { S.choice[+pk.dataset.pick] = pk.dataset.id; render(); return; }
+  var kp = t.closest('[data-kpick]');
+  if (kp) {
+    var ki = +kp.dataset.kpick, draft = ls.get(draftKey(), null) || S.plan.slice();
+    pickRecipe('Tag ' + (ki + 1) + ': Was möchtest du essen?', draft[ki], function (id) { draft[ki] = id; ls.set(draftKey(), enforceChains(draft)); render(); });
+    return;
+  }
+  var a = t.closest('[data-act]'); if (!a) return;
+  var act = a.dataset.act, i = +a.dataset.i;
+  if (act === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { var p = S.plan.slice(); p[i] = id; savePlan(p); });
+  else if (act === 'up' || act === 'down') savePlan(moveBlock(S.plan.slice(), i, act === 'up' ? -1 : 1));
+  else if (act === 'days-' || act === 'days+') {
+    var n = Math.max(1, Math.min(14, S.settings.days + (act === 'days+' ? 1 : -1))); if (n === S.settings.days) return;
+    var p2 = S.plan.slice(0, n); while (p2.length < n) p2.push(null);
+    S.settings.days = n; api.saveSettings({ days: n }).then(function () { return savePlan(p2); }).catch(fail);
+  }
+  else if (act === 'newweek') ask('Neue Woche starten? Der Plan wird geleert und heute ist Tag 1.', 'Neue Woche').then(function (ok) {
+    if (!ok) return; var ch = ls.get(checkKey(), {}); ls.set('extras', extras().filter(function (x) { return ch['extra|' + x.id] == null; })); ls.del(checkKey());
+    var p3 = S.plan.map(function () { return null; }); S.settings.start_date = todayStr();
+    api.saveSettings({ start_date: S.settings.start_date }).then(function () { return savePlan(p3); }).catch(fail);
+  });
+  else if (act === 'copy') {
+    var txt = shopText();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Liste kopiert'); }, function () { toast('Kopieren ging leider nicht'); });
+    else toast('Kopieren geht in diesem Browser nicht');
+  }
+  else if (act === 'uncheck') { ls.del(checkKey()); render(); }
+  else if (act === 'applyprop') {
+    var p4 = S.choice.map(function (k) { return k || null; }), ids = S.proposals.map(function (x) { return x.id; });
+    savePlan(p4).then(function () { return api.closeProposals(ids); }).then(function () { S.choice = null; toast('Plan übernommen'); return load(); }).catch(fail);
+  }
+  else if (act === 'dropprop') ask('Alle Vorschläge verwerfen?', 'Verwerfen').then(function (ok) {
+    if (!ok) return; api.closeProposals(S.proposals.map(function (x) { return x.id; })).then(function () { S.choice = null; return load(); }).catch(fail);
+  });
+  else if (act === 'logout') api.signOut().then(function () { S.session = null; S.who = null; ls.del('who'); render(); });
+  else if (act === 'kplan') { S.planning = true; if (!ls.get(draftKey(), null)) ls.set(draftKey(), S.plan.slice()); render(); }
+  else if (act === 'kstop') { S.planning = false; render(); }
+  else if (act === 'ksend') {
+    var d = enforceChains(ls.get(draftKey(), null) || S.plan.slice());
+    api.sendProposal(S.who, d).then(function () { ls.set('sent.' + S.who, S.settings.start_date); S.planning = false; toast('Vorschlag gesendet!'); render(); confetti(); })
+      .catch(function (err) { console.error(err); toast('Senden ging nicht. Vielleicht ist Mitplanen gerade gesperrt.'); load(); });
+  }
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !$('#modal').hidden) closeSheet();
+  if ($('#dots') && /^[0-9]$|^Backspace$/.test(e.key)) pinKey(e.key === 'Backspace' ? '⌫' : e.key);
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('front')) { e.preventDefault(); e.target.closest('.card').click(); }
+});
+document.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t.matches('input[data-key]')) {
+    var c = ls.get(checkKey(), {}); if (t.checked) c[t.dataset.key] = t.dataset.amt === '' ? 1 : +t.dataset.amt; else delete c[t.dataset.key]; ls.set(checkKey(), c);
+    t.closest('.item').classList.toggle('done', t.checked); $('#shopcount').textContent = shopCount(); return;
+  }
+  if (t.id === 'kopen') { S.settings.kids_open = t.checked; render(); api.saveSettings({ kids_open: t.checked }).catch(fail); }
+});
+document.addEventListener('submit', function (e) {
+  if (e.target.id === 'addextra') { e.preventDefault(); if (addExtra($('#extraname').value)) { render(); $('#extraname').focus(); } return; }
+  if (e.target.id === 'addkid') {
+    e.preventDefault(); var v = $('#kidname').value.trim(); if (!v || S.settings.kids.indexOf(v) >= 0) return;
+    var kids = S.settings.kids.concat([v]); S.settings.kids = kids; render(); api.saveSettings({ kids: kids }).catch(fail);
+  }
+});
+document.addEventListener('visibilitychange', function () { if (!document.hidden && S.loaded && $('#modal').hidden) load(); });
+setInterval(function () { if (!document.hidden && S.loaded && $('#modal').hidden && !S.planning && S.who !== 'eltern') load(); }, 60000);
+
+/* ---------- Start ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+api.session().then(function (s) { S.session = s; }).catch(function () {}).then(load);
+})();

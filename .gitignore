@@ -1,0 +1,7 @@
+tools/
+supabase/
+UEBERGABE.md
+README.md
+.claude/
+.DS_Store
+__pycache__/
