@@ -142,5 +142,18 @@
       {"amount": 200, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"}
     ],
     "steps": "1. Eier trennen, nur das Eigelb wird gebraucht. Stärke, Zucker, Vanillezucker, Eigelb und 150 ml von der Milch glatt rühren.\n2. Restliche Milch aufkochen und vom Herd nehmen.\n3. Stärkemischung einrühren und unter ständigem Rühren 1 Minute kochen lassen, bis der Pudding dick ist.\n4. In Schälchen füllen und abkühlen lassen.\n5. Sahne steif schlagen. Pudding mit Sahne und Schokostückchen servieren."
+  },
+  {
+    "name": "Pfannkuchen",
+    "ingredients": [
+      {"amount": 600, "unit": "g", "name": "Mehl", "cat": "Vorrat"},
+      {"amount": 1200, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
+      {"amount": 8, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
+      {"amount": 3, "unit": "EL", "name": "Zucker", "cat": "Vorrat"},
+      {"amount": null, "unit": "", "name": "Salz", "cat": "Gewürze"},
+      {"amount": 6, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 1, "unit": "Glas", "name": "Apfelmus", "cat": "Vorrat"}
+    ],
+    "steps": "1. Mehl, Zucker und eine Prise Salz mischen. Milch nach und nach einrühren, bis der Teig glatt ist, dann die Eier unterrühren.\n2. Teig 15 Minuten ruhen lassen.\n3. Etwas Öl in der Pfanne erhitzen, eine Kelle Teig hineingeben und dünn verteilen.\n4. Von beiden Seiten goldbraun backen. Fertige Pfannkuchen im Ofen bei 80 °C warm halten.\n5. Mit Apfelmus oder anderem Belag servieren, zum Beispiel Marmelade, Nutella oder Zucker."
   }
 ]
