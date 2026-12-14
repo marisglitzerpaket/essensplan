@@ -769,14 +769,12 @@
     "name": "Giraffencreme",
     "kind": "Nachtisch",
     "ingredients": [
-      {"amount": 500, "unit": "g", "name": "Quark", "cat": "Kühlregal"},
-      {"amount": 200, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
-      {"amount": 100, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
-      {"amount": 50, "unit": "g", "name": "Zucker", "cat": "Vorrat"},
-      {"amount": 2, "unit": "Packung", "name": "Vanillezucker", "cat": "Vorrat"},
-      {"amount": 100, "unit": "g", "name": "Zartbitterschokolade", "cat": "Vorrat"}
+      {"amount": 500, "unit": "g", "name": "Magerquark", "cat": "Kühlregal"},
+      {"amount": 200, "unit": "g", "name": "Mascarpone", "cat": "Kühlregal"},
+      {"amount": 1, "unit": "Dose", "name": "Pfirsiche", "cat": "Vorrat"},
+      {"amount": 1, "unit": "Packung", "name": "American Cookies", "cat": "Vorrat"}
     ],
-    "steps": "1. Quark, Milch, Zucker und Vanillezucker glatt rühren.\n2. Sahne steif schlagen und unterheben.\n3. Schokolade grob hacken. Die Hälfte unter die Creme mischen.\n4. Creme in Schälchen füllen und die restlichen Schokostücke als Giraffenflecken darauf verteilen.\n5. Bis zum Essen kalt stellen."
+    "steps": "1. Pfirsiche abtropfen lassen und den Saft auffangen.\n2. Magerquark und Mascarpone verrühren. Den Saft nach und nach dazugeben, bis die Creme schön glatt ist.\n3. Pfirsiche pürieren.\n4. Creme in Schälchen füllen und das Pfirsichpüree darauf verteilen.\n5. Cookies zerbröseln und erst kurz vor dem Essen darüberstreuen, damit sie knusprig bleiben."
   },
   {
     "name": "Quark mit Obst",
