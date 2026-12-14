@@ -155,7 +155,7 @@ if (LIVE) {
       return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.readAsDataURL(blob); });
     },
     imgUrl: function (p) { return p; },
-    session: function () { return later(ls.get('demo.session', null)); },
+    session: function () { return later({ demo: true }); }, // ohne Datenbank: kein Code nötig
     signIn: function (pin) { if (pin !== '1234') return Promise.reject(new Error('pin')); ls.set('demo.session', { demo: true }); return later({ demo: true }); },
     signOut: function () { ls.del('demo.session'); return later(); }
   };
@@ -541,7 +541,7 @@ function renderKids() {
     html += '<div class="row" style="margin-top:14px"><button class="btn main" type="button" data-act="applyprop">In den Plan übernehmen</button><button class="btn ghost" type="button" data-act="dropprop">Vorschläge verwerfen</button></div>' +
       '<p class="note">Resteessen kommen beim Übernehmen automatisch auf den Tag danach.</p>';
   }
-  $('#view').innerHTML = html + '</section><p class="note" style="text-align:center"><button class="btn ghost sm" type="button" data-act="logout">Abmelden</button></p>';
+  $('#view').innerHTML = html + '</section>' + (LIVE ? '<p class="note" style="text-align:center"><button class="btn ghost sm" type="button" data-act="logout">Abmelden</button></p>' : '');
 }
 
 function editKidStyle(name) {
@@ -686,5 +686,5 @@ setInterval(function () { if (!document.hidden && S.loaded && $('#modal').hidden
 /* ---------- Start ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-api.session().then(function (s) { S.session = s; }).catch(function () {}).then(load);
+api.session().then(function (s) { S.session = s; if (!LIVE && !S.who) { S.who = 'eltern'; ls.set('who', 'eltern'); } }).catch(function () {}).then(load);
 })();
