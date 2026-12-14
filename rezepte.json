@@ -751,5 +751,43 @@
       {"amount": 4, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
     ],
     "steps": "1. Reis kochen. Ananas abtropfen lassen, dabei den Saft auffangen, und in Stücke schneiden.\n2. Hähnchen würfeln, salzen und in 2 EL Stärke wenden. In Öl goldbraun und ganz durchbraten und herausnehmen.\n3. Möhren in dünne Scheiben, Paprika und Zwiebel in Stücke schneiden und 5 Minuten braten.\n4. Ananassaft mit Wasser auf 350 ml auffüllen. Ketchup, Essig, Sojasauce, Zucker und 1 EL Stärke einrühren, in die Pfanne geben und aufkochen, bis die Soße dick wird.\n5. Hähnchen und Ananas dazugeben, heiß werden lassen und mit Reis servieren."
+  },
+  {
+    "name": "Schokopudding",
+    "kind": "Nachtisch",
+    "ingredients": [
+      {"amount": 1000, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
+      {"amount": 80, "unit": "g", "name": "Speisestärke", "cat": "Vorrat"},
+      {"amount": 80, "unit": "g", "name": "Zucker", "cat": "Vorrat"},
+      {"amount": 40, "unit": "g", "name": "Backkakao", "cat": "Vorrat"},
+      {"amount": 100, "unit": "g", "name": "Zartbitterschokolade", "cat": "Vorrat"},
+      {"amount": 200, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"}
+    ],
+    "steps": "1. Stärke, Zucker und Kakao mischen und mit 150 ml von der Milch glatt rühren.\n2. Restliche Milch aufkochen und vom Herd nehmen.\n3. Stärkemischung einrühren und unter ständigem Rühren 1 Minute kochen lassen, bis der Pudding dick ist.\n4. Schokolade in Stücke brechen und im heißen Pudding schmelzen lassen.\n5. In Schälchen füllen und abkühlen lassen. Sahne steif schlagen und dazu servieren."
+  },
+  {
+    "name": "Giraffencreme",
+    "kind": "Nachtisch",
+    "ingredients": [
+      {"amount": 500, "unit": "g", "name": "Quark", "cat": "Kühlregal"},
+      {"amount": 200, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
+      {"amount": 100, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
+      {"amount": 50, "unit": "g", "name": "Zucker", "cat": "Vorrat"},
+      {"amount": 2, "unit": "Packung", "name": "Vanillezucker", "cat": "Vorrat"},
+      {"amount": 100, "unit": "g", "name": "Zartbitterschokolade", "cat": "Vorrat"}
+    ],
+    "steps": "1. Quark, Milch, Zucker und Vanillezucker glatt rühren.\n2. Sahne steif schlagen und unterheben.\n3. Schokolade grob hacken. Die Hälfte unter die Creme mischen.\n4. Creme in Schälchen füllen und die restlichen Schokostücke als Giraffenflecken darauf verteilen.\n5. Bis zum Essen kalt stellen."
+  },
+  {
+    "name": "Quark mit Obst",
+    "kind": "Nachtisch",
+    "ingredients": [
+      {"amount": 750, "unit": "g", "name": "Quark", "cat": "Kühlregal"},
+      {"amount": 150, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
+      {"amount": 50, "unit": "g", "name": "Zucker", "cat": "Vorrat"},
+      {"amount": 1, "unit": "Packung", "name": "Vanillezucker", "cat": "Vorrat"},
+      {"amount": 600, "unit": "g", "name": "Obst (z. B. Beeren, Bananen, Äpfel)", "cat": "Obst & Gemüse"}
+    ],
+    "steps": "1. Quark, Milch, Zucker und Vanillezucker cremig rühren.\n2. Obst waschen, putzen und in kleine Stücke schneiden.\n3. Obst unter den Quark heben oder darauf verteilen und servieren."
   }
 ]
