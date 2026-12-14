@@ -230,7 +230,7 @@ function roundAmt(n, unit, buy) {
 function scaled(it) { var f = factor(); return it.amount == null || it.amount === '' || f === 1 ? it : Object.assign({}, it, { amount: roundAmt(it.amount * f, it.unit) }); }
 
 /* ---------- Eigene Fotos: liegen in der Datenbank des Browsers (IndexedDB), nur auf diesem Gerät ---------- */
-var FOTOS = {};
+var FOTOS = {}, FOTO_TAG = {}; // FOTO_TAG: an welchem Tag das Foto gemacht wurde
 function fotoDb(mode, fn) {
   return new Promise(function (res, rej) {
     if (!window.indexedDB) return rej(new Error('indexedDB'));
@@ -245,8 +245,10 @@ function fotoDb(mode, fn) {
   });
 }
 function loadFotos() {
-  return fotoDb('readonly', function (st) {
-    st.openCursor().onsuccess = function (e) { var c = e.target.result; if (!c) return; FOTOS[c.key] = URL.createObjectURL(new Blob([c.value.data], { type: 'image/jpeg' })); c.continue(); };
+  return fotoDb('readwrite', function (st) {
+    st.openCursor().onsuccess = function (e) { var c = e.target.result; if (!c) return; FOTOS[c.key] = URL.createObjectURL(new Blob([c.value.data], { type: 'image/jpeg' }));
+      if (!c.value.day) c.update({ data: c.value.data, day: todayStr() }); // Fotos von vor dieser Version
+      FOTO_TAG[c.key] = c.value.day || todayStr(); c.continue(); };
   }).catch(function (e) { console.error(e); });
 }
 function saveFoto(r, blob) {
@@ -254,14 +256,17 @@ function saveFoto(r, blob) {
     return (blob ? api.upload(r.id, blob) : Promise.resolve(null)).then(function (path) { r.image_path = path; r.image_credit = null; return api.saveRecipe(r); });
   }
   return (blob ? new Response(blob).arrayBuffer() : Promise.resolve(null)).then(function (data) {
-    return fotoDb('readwrite', function (st) { if (data) st.put({ data: data }, r.id); else st.delete(r.id); });
+    return fotoDb('readwrite', function (st) { if (data) st.put({ data: data, day: todayStr() }, r.id); else st.delete(r.id); });
   }).then(function () {
     if (FOTOS[r.id]) URL.revokeObjectURL(FOTOS[r.id]);
-    if (blob) FOTOS[r.id] = URL.createObjectURL(blob); else delete FOTOS[r.id];
+    if (blob) { FOTOS[r.id] = URL.createObjectURL(blob); FOTO_TAG[r.id] = todayStr(); } else { delete FOTOS[r.id]; delete FOTO_TAG[r.id]; }
   });
 }
 function fotoOf(r) { return r ? FOTOS[r.id] || (r.image_path ? api.imgUrl(r.image_path) : '') : ''; }
-function fotoBtns(r, what) {
+/* Knöpfe nur ohne Foto oder am Tag der Aufnahme; über die Einstellungen für heute wieder einblendbar */
+function fotoOffen(r) { return !fotoOf(r) || !FOTO_TAG[r.id] || FOTO_TAG[r.id] === todayStr() || ls.get('fotozeigen', '') === todayStr(); }
+function fotoBtns(r) {
+  if (!fotoOffen(r)) return '';
   return '<label class="btn ghost sm filebtn">' + (fotoOf(r) ? 'Foto ändern' : 'Foto machen') + '<input type="file" accept="image/*" data-foto="' + esc(r.id) + '" aria-label="Foto für ' + esc(r.name) + '"></label>' +
     (fotoOf(r) ? '<button class="btn ghost sm" type="button" data-nofoto="' + esc(r.id) + '">Foto entfernen</button>' : '');
 }
@@ -698,6 +703,8 @@ function openSettings() {
       line('a', 'Erwachsene', 'ganze Portion') + line('k', 'Kinder', 'gut eine halbe Portion') +
       '<p class="note">' + (normal ? 'Das ist eure normale Familie.' : 'Gilt für alle geplanten Tage, bis du es zurückstellst.') + '</p>' +
       (normal ? '' : '<button class="btn sm" type="button" data-a="normal">Zurück auf ' + guestText(NORMAL) + '</button>') +
+      '</section><section class="panel"><h3>Fotos</h3><p class="note">Der Foto-Knopf verschwindet am Tag nach der Aufnahme. Hier holst du ihn für heute zurück, um ein Foto zu ändern.</p>' +
+      (ls.get('fotozeigen', '') === todayStr() ? '<p class="note"><b>Heute sind alle Foto-Knöpfe sichtbar.</b></p>' : '<button class="btn sm" type="button" data-a="fotos" style="margin-top:12px">Foto-Knöpfe heute zeigen</button>') +
       '</section><div class="bar"><button class="btn main" type="button" data-a="close">Fertig</button></div>';
   }
   function keep() { if (g.a === NORMAL.a && g.k === NORMAL.k) ls.del('mitesser'); else ls.set('mitesser', g); draw(); render(); }
@@ -705,6 +712,7 @@ function openSettings() {
   $('#sheet').onclick = function (e) {
     var b = e.target.closest('[data-g],[data-a]'); if (!b || b.disabled) return;
     if (b.dataset.g) { g[b.dataset.g] += +b.dataset.d; keep(); var n = $('#sheet [data-g="' + b.dataset.g + '"][data-d="' + b.dataset.d + '"]'); if (n && !n.disabled) n.focus(); return; }
+    if (b.dataset.a === 'fotos') { ls.set('fotozeigen', todayStr()); draw(); return; }
     if (b.dataset.a === 'normal') { g = Object.assign({}, NORMAL); keep(); return; }
     $('#sheet').onclick = null; closeSheet();
   };
