@@ -269,3 +269,10 @@ body.kid .daynum{background:var(--band);border-radius:999px;padding:0 14px}
 .desview li{display:flex;gap:10px;padding:4px 0}
 .desview .amt{flex:0 0 90px;font-weight:800;text-align:right}
 .desview .steps{white-space:pre-line}
+
+/* Kategorien in der Gerichte-Auswahl */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+.chips:empty{display:none}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:15px}
+.chip.on{background:var(--tomato);border-color:var(--tomato);color:#fff}
+#pgrid{min-height:55vh;align-content:start}

@@ -119,7 +119,7 @@ if (LIVE) {
       var by = {}; D.recipes.forEach(function (r) { by[r.name] = r; });
       list.forEach(function (r) {
         if (!by[r.name]) { by[r.name] = { id: 'r-' + r.name, name: r.name, image_path: null }; D.recipes.push(by[r.name]); }
-        by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || ''; by[r.name].kind = r.kind || '';
+        by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || ''; by[r.name].kind = r.kind || ''; by[r.name].tags = r.tags || [];
       });
       list.forEach(function (r) { by[r.name].follow_up = r.follow_up && by[r.follow_up] ? by[r.follow_up].id : null; });
       saveD();
@@ -223,21 +223,43 @@ function ask(text, okLabel) {
   });
 }
 
+/* Kategorien: ein Rezept kann mehrere haben ("tags" in rezepte.json) */
+var TAGS = ['Suppe', 'Nudeln', 'Reis', 'Kartoffeln', 'Hähnchen', 'Hackfleisch', 'Vegetarisch', 'Süßes', 'Schnell', 'Resteessen'];
+
 /* Auswahl eines Gerichts (Eltern und Kinder) */
 function pickRecipe(title, current, cb, kind) {
-  var q = '';
+  var q = '', on = [];
+  function found() {
+    return S.recipes.filter(function (r) {
+      return (r.kind || '') === (kind || '') && (!q || r.name.toLowerCase().indexOf(q) >= 0) && on.every(function (t) { return (r.tags || []).indexOf(t) >= 0; });
+    });
+  }
+  // Nur Kategorien zeigen, die noch zu einem Treffer führen
+  function chips() {
+    var has = {}; on.forEach(function (t) { has[t] = 1; });
+    found().forEach(function (r) { (r.tags || []).forEach(function (t) { has[t] = 1; }); });
+    var all = TAGS.concat(Object.keys(has).filter(function (t) { return TAGS.indexOf(t) < 0; })).filter(function (t) { return has[t]; });
+    if (!all.length) return '';
+    return '<button type="button" class="chip' + (on.length ? '' : ' on') + '" data-tag="" aria-pressed="' + !on.length + '">Alle</button>' + all.map(function (t) {
+      var sel = on.indexOf(t) >= 0;
+      return '<button type="button" class="chip' + (sel ? ' on' : '') + '" data-tag="' + esc(t) + '" aria-pressed="' + sel + '">' + esc(t) + '</button>';
+    }).join('');
+  }
+  function redraw() { $('#pchips').innerHTML = chips(); $('#pgrid').innerHTML = grid(); }
   function grid() {
-    var list = S.recipes.filter(function (r) { return (r.kind || '') === (kind || '') && (!q || r.name.toLowerCase().indexOf(q) >= 0); });
+    var list = found();
     return list.map(function (r) {
       var fu = rec(r.follow_up);
       return '<button type="button" class="tile' + (r.id === current ? ' sel' : '') + '" data-id="' + esc(r.id) + '">' + picHtml(r) + '<b>' + esc(r.name) + '</b>' + (fu ? '<small>Am Tag danach: ' + esc(fu.name) + '</small>' : '<small></small>') + '</button>';
     }).join('') || '<p class="empty">Kein Gericht gefunden.</p>';
   }
-  openSheet('<h2>' + esc(title) + '</h2><input class="search" type="search" placeholder="Suchen …" aria-label="Gericht suchen"><div class="tiles" id="pgrid">' + grid() + '</div>' +
+  openSheet('<h2>' + esc(title) + '</h2><input class="search" type="search" placeholder="Suchen …" aria-label="Gericht suchen"><div class="chips" id="pchips">' + chips() + '</div><div class="tiles" id="pgrid">' + grid() + '</div>' +
     '<div class="bar">' + (current ? '<button class="btn ghost left" type="button" data-a="none">' + (kind ? 'Kein Nachtisch' : 'Tag leeren') + '</button>' : '') + '<button class="btn" type="button" data-a="close">Abbrechen</button></div>');
   var sheet = $('#sheet');
-  sheet.querySelector('.search').oninput = function (e) { q = e.target.value.trim().toLowerCase(); $('#pgrid').innerHTML = grid(); };
+  sheet.querySelector('.search').oninput = function (e) { q = e.target.value.trim().toLowerCase(); redraw(); };
   sheet.onclick = function (e) {
+    var c = e.target.closest('[data-tag]');
+    if (c) { var n = c.dataset.tag, at = on.indexOf(n); if (!n) on = []; else if (at >= 0) on.splice(at, 1); else on.push(n); redraw(); return; }
     var t = e.target.closest('[data-id],[data-a]'); if (!t) return;
     if (t.dataset.a === 'close') { closeSheet(); return; }
     sheet.onclick = null; closeSheet(); cb(t.dataset.a === 'none' ? null : t.dataset.id);

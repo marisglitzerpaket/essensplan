@@ -1,6 +1,7 @@
 [
   {
     "name": "Hühnersuppe",
+    "tags": ["Suppe", "Hähnchen"],
     "follow_up": "Hühnerfrikassee",
     "ingredients": [
       {"amount": 1, "unit": "Stück", "name": "Suppenhuhn (ca. 2 kg)", "cat": "Fleisch & Fisch"},
@@ -16,6 +17,7 @@
   },
   {
     "name": "Hühnerfrikassee",
+    "tags": ["Reis", "Hähnchen", "Resteessen"],
     "ingredients": [
       {"amount": null, "unit": "", "name": "Hühnerfleisch und 1 l Brühe vom Vortag", "cat": "Reste"},
       {"amount": 500, "unit": "g", "name": "Reis", "cat": "Vorrat"},
@@ -30,6 +32,7 @@
   },
   {
     "name": "Spaghetti Bolognese",
+    "tags": ["Nudeln", "Hackfleisch"],
     "follow_up": "Gebratene Nudeln mit Ei",
     "ingredients": [
       {"amount": 1000, "unit": "g", "name": "Spaghetti", "cat": "Vorrat"},
@@ -47,6 +50,7 @@
   },
   {
     "name": "Gebratene Nudeln mit Ei",
+    "tags": ["Nudeln", "Vegetarisch", "Resteessen"],
     "ingredients": [
       {"amount": null, "unit": "", "name": "Gekochte Spaghetti vom Vortag", "cat": "Reste"},
       {"amount": 6, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
@@ -60,6 +64,7 @@
   },
   {
     "name": "Saunasuppe",
+    "tags": ["Suppe", "Hackfleisch"],
     "ingredients": [
       {"amount": 1000, "unit": "g", "name": "Jägermett", "cat": "Fleisch & Fisch"},
       {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
@@ -74,6 +79,7 @@
   },
   {
     "name": "Kartoffelsuppe mit Würstchen",
+    "tags": ["Suppe", "Kartoffeln"],
     "ingredients": [
       {"amount": 1500, "unit": "g", "name": "Kartoffeln (mehlig)", "cat": "Obst & Gemüse"},
       {"amount": 300, "unit": "g", "name": "Möhren", "cat": "Obst & Gemüse"},
@@ -91,6 +97,7 @@
   },
   {
     "name": "Chicken Nuggets mit Pommes",
+    "tags": ["Hähnchen", "Kartoffeln", "Schnell"],
     "ingredients": [
       {"amount": 1500, "unit": "g", "name": "Pommes (TK)", "cat": "Tiefkühl"},
       {"amount": 1200, "unit": "g", "name": "Chicken Nuggets (TK)", "cat": "Tiefkühl"},
@@ -100,6 +107,7 @@
   },
   {
     "name": "Hähnchen-Geschnetzeltes mit Reis",
+    "tags": ["Reis", "Hähnchen"],
     "follow_up": "Gebratener Reis mit Hähnchen",
     "ingredients": [
       {"amount": 1200, "unit": "g", "name": "Hähnchenbrustfilet", "cat": "Fleisch & Fisch"},
@@ -115,6 +123,7 @@
   },
   {
     "name": "Gebratener Reis mit Hähnchen",
+    "tags": ["Reis", "Hähnchen", "Resteessen"],
     "ingredients": [
       {"amount": null, "unit": "", "name": "Gekochter Reis und gebratenes Hähnchen vom Vortag", "cat": "Reste"},
       {"amount": 4, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
@@ -142,6 +151,7 @@
   },
   {
     "name": "Pfannkuchen",
+    "tags": ["Vegetarisch", "Süßes"],
     "ingredients": [
       {"amount": 600, "unit": "g", "name": "Mehl", "cat": "Vorrat"},
       {"amount": 1200, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
