@@ -126,12 +126,14 @@ if (LIVE) {
     if (fresh) D = { recipes: [], plan: [null, null, null, null, null, null, null], settings: { days: 7, start_date: todayStr(), kids_open: false, kids: ['Kind 1', 'Kind 2', 'Kind 3', 'Kind 4'], kid_style: {} }, proposals: [] };
     // Neue und geänderte Rezepte übernehmen, der Wochenplan bleibt erhalten
     return fetch('rezepte.json').then(function (r) { if (!r.ok) throw new Error('rezepte.json'); return r.json(); }).then(function (list) {
-      var by = {}; D.recipes.forEach(function (r) { by[r.name] = r; });
+      var by = {}; D.recipes.forEach(function (r) { by[r.base || r.name] = r; }); // base: Name in rezepte.json, falls umbenannt
       list.forEach(function (r) {
         if (!by[r.name]) { by[r.name] = { id: 'r-' + r.name, name: r.name, image_path: null }; D.recipes.push(by[r.name]); }
-        by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || ''; by[r.name].kind = r.kind || ''; by[r.name].tags = r.tags || [];
+        if (!by[r.name].own) { by[r.name].name = r.name; by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || ''; }
+        by[r.name].kind = r.kind || ''; by[r.name].tags = r.tags || [];
       });
-      list.forEach(function (r) { by[r.name].follow_up = r.follow_up && by[r.follow_up] ? by[r.follow_up].id : null; by[r.name].follow_soft = r.follow_soft && by[r.follow_soft] ? by[r.follow_soft].id : null; });
+      list.forEach(function (r) { if (!by[r.name].own) by[r.name].follow_up = r.follow_up && by[r.follow_up] ? by[r.follow_up].id : null;
+        by[r.name].follow_soft = r.follow_soft && by[r.follow_soft] ? by[r.follow_soft].id : null; });
       saveD();
     }).catch(function (e) { if (!D.recipes.length) { D = null; throw e; } });
   };
@@ -144,10 +146,12 @@ if (LIVE) {
     },
     saveRecipe: function (r) {
       var copy = JSON.parse(JSON.stringify(r));
+      if (copy.id) { var was = D.recipes.filter(function (x) { return x.id === copy.id; })[0]; copy.base = was.base || was.name; copy.own = true; }
       if (!copy.id) { copy.id = 'demo' + Date.now(); D.recipes.push(copy); }
       else D.recipes = D.recipes.map(function (x) { return x.id === copy.id ? copy : x; });
       saveD(); return later(copy);
     },
+    resetRecipe: function (id) { D.recipes.forEach(function (x) { if (x.id === id) delete x.own; }); saveD(); return later(); },
     deleteRecipe: function (id) {
       D.recipes = D.recipes.filter(function (x) { return x.id !== id; });
       D.recipes.forEach(function (x) { if (x.follow_up === id) x.follow_up = null; });
@@ -294,12 +298,26 @@ function picHtml(r, withCredit) {
   return '<div class="pic"><div class="ph" style="background:' + hue(r ? r.name : '') + '"><svg viewBox="0 0 120 120"><use href="#plate" xlink:href="#plate"/></svg></div></div>';
 }
 function amountText(it) { return it.amount == null || it.amount === '' ? '' : fmtNum(+it.amount) + (it.unit ? ' ' + unitText(it.unit, +it.amount) : ''); }
-function backHtml(r, i) {
+/* Rezept ändern oder bestätigen; bestätigt = Knöpfe weg */
+function rzOffen(r) { return !ls.get('rezeptok', {})[r.id] || ls.get('fotozeigen', '') === todayStr(); }
+function rzHtml(r) {
+  if (!rzOffen(r)) return '';
+  return '<div class="rz"><button class="btn sm eaten" type="button" data-rz="ok">✓ Rezept passt</button><button class="btn sm" type="button" data-rz="edit">Rezept ändern</button></div>';
+}
+function rzClick(e, r, again) {
+  var b = e.target.closest('[data-rz]'); if (!b) return false;
+  $('#sheet').onclick = null;
+  if (b.dataset.rz === 'edit') { closeSheet(); editRecipe(r.id, again); return true; }
+  var m = ls.get('rezeptok', {}); m[r.id] = 1; ls.set('rezeptok', m); again();
+  toastUndo('Rezept bestätigt', function () { var n = ls.get('rezeptok', {}); delete n[r.id]; ls.set('rezeptok', n); if (!$('#modal').hidden) again(); });
+  return true;
+}
+function backHtml(r) {
   var lis = (r.ingredients || []).map(function (it) {
     return '<li class="' + (it.cat === 'Reste' ? 'rest' : '') + '"><span class="amt">' + esc(amountText(scaled(it))) + '</span><span>' + esc(it.name) + '</span></li>';
   }).join('');
   var fu = rec(r.follow_up), other = factor() !== 1;
-  return '<h3>' + esc(r.name) + '</h3><h4>Zutaten für ' + esc(guestText(guests())) + '</h4><ul>' + (lis || '<li>Noch keine Zutaten eingetragen.</li>') + '</ul>' +
+  return '<h3>' + esc(r.name) + '</h3>' + rzHtml(r) + '<h4>Zutaten für ' + esc(guestText(guests())) + '</h4><ul>' + (lis || '<li>Noch keine Zutaten eingetragen.</li>') + '</ul>' +
     '<h4>Zubereitung</h4>' + (other ? '<p class="hint">Mengen im Text unten (z. B. Wasser) gelten für ' + guestText(NORMAL) + '. Nimm davon das ' + fmtNum(Math.round(factor() * 10) / 10) + '-Fache.</p>' : '') + '<div class="steps">' + (esc(r.steps) || 'Noch keine Zubereitung eingetragen.') + '</div>' +
     (fu ? '<p class="hint">Am nächsten Tag gibt es daraus: <b>' + esc(fu.name) + '</b></p>' : '') +
     (rec(r.follow_soft) ? '<p class="hint">Passt gut für den nächsten Tag: <b>' + esc(rec(r.follow_soft).name) + '</b></p>' : '') +
@@ -435,18 +453,18 @@ function desDot(de) {
 }
 
 /* Große Karte: Antippen dreht um */
-function openDay(i) {
+function openDay(i, back) {
   var r = rec(S.plan[i]); if (!r) return;
   var st = S.settings, lock = lockedBy(S.plan, i), de = dessertOf(i);
   var html = '<div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span><span class="date">' + esc(dayLabel(st.start_date, i)) + '</span>' +
     (lock >= 0 ? '<span class="chain">Reste von Tag ' + (lock + 1) + '</span>' : '') + '</div>' +
-    '<div class="card big" data-bigflip><div class="inner">' +
+    '<div class="card big' + (back ? ' flipped' : '') + '" data-bigflip><div class="inner">' +
     '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + '<span class="wpic">' + picHtml(r, true) + desDot(de) + '</span><div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
-    '<div class="face back">' + backHtml(r, i) + '</div></div></div>' +
+    '<div class="face back">' + backHtml(r) + '</div></div></div>' +
     '<div class="desrow"><button class="btn sm eaten" type="button" data-a="eaten">✓ Bereits gegessen</button>' + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') +
     fotoBtns(r) + '</div><div class="bar">';
   if (lock >= 0) html += '<span class="note left">Wird automatisch mit Tag ' + (lock + 1) + ' geplant.</span>';
-  else html += '<button class="btn sm left" type="button" data-a="pick">Ändern</button>' +
+  else html += '<button class="btn sm left" type="button" data-a="pick">Anderes Gericht</button>' +
     '<button class="btn sm" type="button" data-a="up" aria-label="Einen Tag früher"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
     '<button class="btn sm" type="button" data-a="down" aria-label="Einen Tag später">▼</button>';
   html += '<button class="btn sm main" type="button" data-a="close">Schließen</button></div>';
@@ -454,18 +472,25 @@ function openDay(i) {
   $('#sheet').classList.add('daysheet');
   bindFoto(function () { openDay(i); });
   $('#sheet').onclick = function (e) {
+    if (rzClick(e, r, function () { openDay(i, true); })) return;
     var c = e.target.closest('[data-bigflip]'); if (c) { c.classList.toggle('flipped'); return; }
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     var a = b.dataset.a; $('#sheet').onclick = null; closeSheet();
     if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { pickDay(i, id); });
     else if (a === 'despick') pickRecipe('Nachtisch für Tag ' + (i + 1), de ? de.id : null, function (id) { setDessert(i, id); }, 'Nachtisch');
     else if (a === 'eaten') markEaten(i);
-    else if (a === 'desshow') {
-      openSheet('<div class="desview">' + (fotoOf(de) ? '<div class="desfoto">' + picHtml(de) + '</div>' : '') + backHtml(de).replace('<p class="hint">Antippen zum Umdrehen.</p>', '') + '</div><div class="desrow">' + fotoBtns(de) + '</div><div class="bar"><button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
-      bindFoto(function () { openDay(i); });
-      $('#sheet').onclick = function (ev) { if (ev.target.closest('[data-a]')) { $('#sheet').onclick = null; closeSheet(); openDay(i); } };
-    }
+    else if (a === 'desshow') openDessert(i);
     else if (a === 'up' || a === 'down') savePlan(moveBlock(S.plan.slice(), i, a === 'up' ? -1 : 1));
+  };
+}
+
+function openDessert(i) {
+  var de = dessertOf(i); if (!de) return openDay(i);
+  openSheet('<div class="desview">' + (fotoOf(de) ? '<div class="desfoto">' + picHtml(de) + '</div>' : '') + backHtml(de).replace('<p class="hint">Antippen zum Umdrehen.</p>', '') + '</div><div class="desrow">' + fotoBtns(de) + '</div><div class="bar"><button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
+  bindFoto(function () { openDessert(i); });
+  $('#sheet').onclick = function (e) {
+    if (rzClick(e, de, function () { openDessert(i); })) return;
+    if (e.target.closest('[data-a]')) { $('#sheet').onclick = null; closeSheet(); openDay(i); }
   };
 }
 
@@ -633,48 +658,41 @@ function parseLine(line, oldByName) {
 }
 function lineOf(it) { return ((amountText(it) ? amountText(it) + ' ' : '') + it.name + (it.cat === 'Reste' ? ' | Reste' : '')); }
 
-function editRecipe(id) {
+function editRecipe(id, done) {
   var r = id ? JSON.parse(JSON.stringify(rec(id))) : { name: '', ingredients: [], steps: '', follow_up: null, image_path: null };
-  var opts = '<option value="">Kein Resteessen</option>' + S.recipes.filter(function (x) { return x.id !== r.id; }).map(function (x) {
+  done = done || function () {};
+  var opts = '<option value="">Kein Resteessen</option>' + S.recipes.filter(function (x) { return x.id !== r.id && !x.kind; }).map(function (x) {
     return '<option value="' + esc(x.id) + '"' + (x.id === r.follow_up ? ' selected' : '') + '>' + esc(x.name) + '</option>';
   }).join('');
-  openSheet('<form id="recform"><h2>' + (id ? 'Rezept bearbeiten' : 'Neues Rezept') + '</h2>' +
+  openSheet('<form id="recform"><h2>' + (id ? 'Rezept ändern' : 'Neues Rezept') + '</h2>' +
     '<label class="f" for="rn">Name</label><input class="t" id="rn" required value="' + esc(r.name) + '">' +
-    '<label class="f">Bild</label><div class="photo"><span id="rpic">' + picHtml(r) + '</span><span class="row"><span class="btn filebtn">Foto wählen<input type="file" accept="image/*" id="rfile"></span>' +
-    (r.image_path ? '<button class="btn ghost" type="button" id="rnopic">Bild entfernen</button>' : '') + '</span></div>' +
-    '<label class="f" for="ri">Zutaten (für die ganze Familie)</label><p class="note">Eine Zutat pro Zeile, z. B. „500 g Hackfleisch“ oder „2 Zehen Knoblauch“. Zutaten, die vom Vortag übrig sind: „Gekochter Reis | Reste“. Die kommen nicht auf die Einkaufsliste.</p>' +
-    '<textarea class="t" id="ri">' + esc((r.ingredients || []).map(lineOf).join('\n')) + '</textarea>' +
-    '<label class="f" for="rs">Zubereitung</label><textarea class="t" id="rs">' + esc(r.steps) + '</textarea>' +
-    '<label class="f" for="rf">Am nächsten Tag gibt es daraus</label><select class="t" id="rf">' + opts + '</select>' +
-    '<p class="note">Wird dieses Gericht geplant, kommt das Resteessen automatisch auf den Tag danach.</p>' +
-    '<div class="bar">' + (id ? '<button class="btn danger left" type="button" id="rdel">Löschen</button>' : '') +
+    '<label class="f" for="ri">Zutaten für ' + guestText(NORMAL) + '</label><p class="note">Eine Zutat pro Zeile, z. B. „500 g Hackfleisch“. Was vom Vortag übrig ist, bekommt „| Reste“ ans Ende und kommt nicht auf die Einkaufsliste.</p>' +
+    '<textarea class="t" id="ri" rows="' + Math.max(6, (r.ingredients || []).length + 1) + '">' + esc((r.ingredients || []).map(lineOf).join('\n')) + '</textarea>' +
+    '<label class="f" for="rs">Zubereitung</label><textarea class="t" id="rs" rows="12">' + esc(r.steps) + '</textarea>' +
+    (r.kind ? '' : '<label class="f" for="rf">Am nächsten Tag gibt es daraus</label><select class="t" id="rf">' + opts + '</select>' +
+    '<p class="note">Wird dieses Gericht geplant, kommt das Resteessen automatisch auf den Tag danach.</p>') +
+    '<div class="bar">' + (r.own && api.resetRecipe ? '<button class="btn ghost left" type="button" id="rreset">Original</button>' : '') +
     '<button class="btn" type="button" id="rcancel">Abbrechen</button><button class="btn main" type="submit">Speichern</button></div></form>');
-  var newBlob = null, removePic = false;
-  $('#rcancel').onclick = closeSheet;
-  $('#rfile').onchange = function (e) {
-    var f = e.target.files && e.target.files[0]; if (!f) return;
-    resize(f, 1200).then(function (b) { newBlob = b; removePic = false; $('#rpic').innerHTML = '<div class="pic"><img src="' + URL.createObjectURL(b) + '" alt=""></div>'; }).catch(function () { toast('Das Bild konnte nicht gelesen werden.'); });
-  };
-  if ($('#rnopic')) $('#rnopic').onclick = function () { removePic = true; newBlob = null; $('#rpic').innerHTML = picHtml({ name: r.name }); };
-  if ($('#rdel')) $('#rdel').onclick = function () {
-    ask('„' + r.name + '“ wirklich löschen?', 'Löschen').then(function (ok) {
-      if (!ok) return editRecipe(id);
-      api.deleteRecipe(id).then(function () { toast('Rezept gelöscht'); return load(); }).catch(fail);
+  $('#rcancel').onclick = function () { closeSheet(); done(); };
+  if ($('#rreset')) $('#rreset').onclick = function () {
+    ask('Deine Änderungen an „' + r.name + '“ verwerfen und das ursprüngliche Rezept zurückholen?', 'Zurückholen').then(function (ok) {
+      if (!ok) return editRecipe(id, done);
+      api.resetRecipe(id).then(load).then(function () { toast('Original zurückgeholt'); done(); }).catch(fail);
     });
   };
   $('#recform').onsubmit = function (e) {
     e.preventDefault();
     var oldByName = {}; (r.ingredients || []).forEach(function (it) { oldByName[it.name.toLowerCase()] = it; });
+    // Bekannte Zutaten aus anderen Rezepten behalten ihre Abteilung im Laden
+    S.recipes.forEach(function (x) { (x.ingredients || []).forEach(function (it) { var k = it.name.toLowerCase(); if (!oldByName[k] && it.cat !== 'Reste') oldByName[k] = it; }); });
     r.name = $('#rn').value.trim();
     if (!r.name) return;
     if (S.recipes.some(function (x) { return x.id !== r.id && x.name.toLowerCase() === r.name.toLowerCase(); })) { toast('Ein Rezept mit diesem Namen gibt es schon.'); return; }
     r.ingredients = $('#ri').value.split('\n').map(function (l) { return parseLine(l, oldByName); }).filter(Boolean);
     r.steps = $('#rs').value.trim();
-    r.follow_up = $('#rf').value || null;
-    if (removePic) { r.image_path = null; r.image_credit = null; }
+    if ($('#rf')) r.follow_up = $('#rf').value || null;
     var btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Speichert …';
-    var p = newBlob ? api.upload(r.id || 'neu', newBlob).then(function (path) { r.image_path = path; r.image_credit = null; }) : Promise.resolve();
-    p.then(function () { return api.saveRecipe(r); }).then(function () { closeSheet(); toast('Gespeichert'); return load(); })
+    api.saveRecipe(r).then(load).then(function () { closeSheet(); toast('Rezept gespeichert'); done(); })
       .catch(function (err) { btn.disabled = false; btn.textContent = 'Speichern'; fail(err); });
   };
 }
@@ -703,8 +721,8 @@ function openSettings() {
       line('a', 'Erwachsene', 'ganze Portion') + line('k', 'Kinder', 'gut eine halbe Portion') +
       '<p class="note">' + (normal ? 'Das ist eure normale Familie.' : 'Gilt für alle geplanten Tage, bis du es zurückstellst.') + '</p>' +
       (normal ? '' : '<button class="btn sm" type="button" data-a="normal">Zurück auf ' + guestText(NORMAL) + '</button>') +
-      '</section><section class="panel"><h3>Fotos</h3><p class="note">Der Foto-Knopf verschwindet am Tag nach der Aufnahme. Hier holst du ihn für heute zurück, um ein Foto zu ändern.</p>' +
-      (ls.get('fotozeigen', '') === todayStr() ? '<p class="note"><b>Heute sind alle Foto-Knöpfe sichtbar.</b></p>' : '<button class="btn sm" type="button" data-a="fotos" style="margin-top:12px">Foto-Knöpfe heute zeigen</button>') +
+      '</section><section class="panel"><h3>Fotos und Rezepte</h3><p class="note">Der Foto-Knopf verschwindet am Tag nach der Aufnahme, „Rezept ändern“ nach dem Bestätigen. Hier holst du beide für heute zurück.</p>' +
+      (ls.get('fotozeigen', '') === todayStr() ? '<p class="note"><b>Heute sind alle Knöpfe sichtbar.</b></p>' : '<button class="btn sm" type="button" data-a="fotos" style="margin-top:12px">Knöpfe heute zeigen</button>') +
       '</section><div class="bar"><button class="btn main" type="button" data-a="close">Fertig</button></div>';
   }
   function keep() { if (g.a === NORMAL.a && g.k === NORMAL.k) ls.del('mitesser'); else ls.set('mitesser', g); draw(); render(); }
