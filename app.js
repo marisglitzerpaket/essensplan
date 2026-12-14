@@ -15,7 +15,7 @@ var GUESS = [
   ['Getränke', /saft|wasser|limo|tee$/],
   ['Vorrat', /nudel|spaghetti|reis|mehl|zucker|öl|essig|tomatenmark|passiert|dose|linsen|sauce|soße|brühe|haferflocken|grieß|couscous/]
 ];
-var UNIT_MAP = { g: 'g', gr: 'g', gramm: 'g', kg: 'kg', ml: 'ml', l: 'l', liter: 'l', st: 'Stück', 'st.': 'Stück', stk: 'Stück', 'stk.': 'Stück', 'stück': 'Stück', el: 'EL', tl: 'TL', bund: 'Bund', dose: 'Dose', dosen: 'Dose', packung: 'Packung', packungen: 'Packung', pck: 'Packung', 'pck.': 'Packung', prise: 'Prise', prisen: 'Prise', zehe: 'Zehe', zehen: 'Zehe', becher: 'Becher', glas: 'Glas', 'gläser': 'Glas', scheibe: 'Scheibe', scheiben: 'Scheibe', kopf: 'Kopf', stange: 'Stange', stangen: 'Stange' };
+var UNIT_MAP = { g: 'g', gr: 'g', gramm: 'g', kg: 'kg', ml: 'ml', l: 'l', liter: 'l', st: 'Stück', 'st.': 'Stück', stk: 'Stück', 'stk.': 'Stück', 'stück': 'Stück', el: 'EL', tl: 'TL', bund: 'Bund', dose: 'Dose', dosen: 'Dose', packung: 'Packung', packungen: 'Packung', pck: 'Packung', 'pck.': 'Packung', prise: 'Prise', prisen: 'Prise', zehe: 'Zehe', zehen: 'Zehe', becher: 'Becher', glas: 'Glas', flasche: 'Flasche', flaschen: 'Flasche', 'gläser': 'Glas', scheibe: 'Scheibe', scheiben: 'Scheibe', kopf: 'Kopf', stange: 'Stange', stangen: 'Stange' };
 
 var $ = function (s) { return document.querySelector(s); };
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -24,13 +24,22 @@ var ls = {
   set: function (k, v) { try { localStorage.setItem('essen.' + k, JSON.stringify(v)); } catch (e) {} },
   del: function (k) { try { localStorage.removeItem('essen.' + k); } catch (e) {} }
 };
-function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.remove('act'); t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(hideToast, 2600); }
+function toastUndo(msg, undo) {
+  toast(msg); clearTimeout(toast.t);
+  var t = $('#toast'), b = document.createElement('button');
+  b.type = 'button'; b.textContent = 'Rückgängig'; t.appendChild(b); t.classList.add('act');
+  b.onclick = function () { hideToast(); undo(); };
+  toast.t = setTimeout(hideToast, 7000);
+}
+function hideToast() { $('#toast').classList.remove('show', 'act'); }
 function fail(e) { console.error(e); toast('Das hat leider nicht geklappt. Bitte nochmal versuchen.'); }
 var PASTELL = ['#ffd6e3', '#d4f3e6', '#d6e8ff', '#e9ddff', '#fff1bf', '#ffe0cc', '#cff3f1'];
 function hue(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return PASTELL[h % PASTELL.length]; }
-var PLURAL = { Glas: 'Gläser', Zehe: 'Zehen', Dose: 'Dosen', Packung: 'Packungen', Prise: 'Prisen', Scheibe: 'Scheiben', Stange: 'Stangen' };
+var PLURAL = { Glas: 'Gläser', Zehe: 'Zehen', Dose: 'Dosen', Flasche: 'Flaschen', Packung: 'Packungen', Prise: 'Prisen', Scheibe: 'Scheiben', Stange: 'Stangen' };
 function unitText(u, n) { return n > 1 && PLURAL[u] ? PLURAL[u] : u; }
-function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function todayStr(plus) { var d = new Date(); if (plus) d.setDate(d.getDate() + plus); return dateStr(d); }
+function dateStr(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function dayLabel(start, i) {
   if (!start) return '';
   var p = start.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + i);
@@ -97,6 +106,7 @@ if (LIVE) {
     saveSettings: function (part) { return sb.from('settings').update(part).eq('id', 1).then(chk); },
     sendProposal: function (kid, days) { return sb.from('proposals').insert({ kid: kid, days: days }).then(chk); },
     proposals: function () { return sb.from('proposals').select('*').eq('status', 'offen').order('created_at').then(chk); },
+    saveProposals: function (list) { return Promise.all(list.map(function (p) { return sb.from('proposals').update({ days: p.days }).eq('id', p.id).then(chk); })); },
     closeProposals: function (ids) { return ids.length ? sb.from('proposals').update({ status: 'erledigt' }).in('id', ids).then(chk) : Promise.resolve(); },
     upload: function (id, blob) {
       var path = id + '-' + Date.now() + '.jpg';
@@ -121,7 +131,7 @@ if (LIVE) {
         if (!by[r.name]) { by[r.name] = { id: 'r-' + r.name, name: r.name, image_path: null }; D.recipes.push(by[r.name]); }
         by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || ''; by[r.name].kind = r.kind || ''; by[r.name].tags = r.tags || [];
       });
-      list.forEach(function (r) { by[r.name].follow_up = r.follow_up && by[r.follow_up] ? by[r.follow_up].id : null; });
+      list.forEach(function (r) { by[r.name].follow_up = r.follow_up && by[r.follow_up] ? by[r.follow_up].id : null; by[r.name].follow_soft = r.follow_soft && by[r.follow_soft] ? by[r.follow_soft].id : null; });
       saveD();
     }).catch(function (e) { if (!D.recipes.length) { D = null; throw e; } });
   };
@@ -150,6 +160,7 @@ if (LIVE) {
       D.proposals.push({ id: 'p' + Date.now(), kid: kid, days: days, status: 'offen', created_at: new Date().toISOString() }); saveD(); return later();
     },
     proposals: function () { return later(D.proposals.filter(function (p) { return p.status === 'offen'; })); },
+    saveProposals: function (list) { D.proposals = D.proposals.map(function (p) { var n = list.filter(function (x) { return x.id === p.id; })[0]; return n ? Object.assign({}, p, { days: n.days }) : p; }); saveD(); return later(); },
     closeProposals: function (ids) { D.proposals.forEach(function (p) { if (ids.indexOf(p.id) >= 0) p.status = 'erledigt'; }); saveD(); return later(); },
     upload: function (id, blob) {
       return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.readAsDataURL(blob); });
@@ -183,6 +194,14 @@ function enforceChains(plan) {
   return plan;
 }
 function lockedBy(plan, i) { var r = i > 0 ? rec(plan[i - 1]) : null; return r && r.follow_up && plan[i] === r.follow_up ? i - 1 : -1; }
+/* Freiwilliges Folgeessen: wird nur auf einen leeren nächsten Tag gesetzt und lässt sich frei ändern */
+function softFrom(plan, i) { var r = i > 0 ? rec(plan[i - 1]) : null; return !!(r && r.follow_soft && plan[i] === r.follow_soft); }
+function pickDay(i, id) {
+  var p = S.plan.slice(), r = rec(id), soft = r && rec(r.follow_soft); p[i] = id;
+  var add = soft && i + 1 < p.length && !p[i + 1] && p.indexOf(soft.id) < 0; if (add) p[i + 1] = soft.id;
+  savePlan(p);
+  if (add) toastUndo('Tag ' + (i + 2) + ': ' + soft.name + ' aus den restlichen Kartoffeln', function () { p = S.plan.slice(); if (p[i + 1] === soft.id) p[i + 1] = null; savePlan(p); });
+}
 function blocks(plan) {
   var out = [], i = 0;
   while (i < plan.length) { var b = [plan[i]]; var j = i; while (j + 1 < plan.length && lockedBy(plan, j + 1) === j) { j++; b.push(plan[j]); } out.push(b); i = j + 1; }
@@ -196,22 +215,89 @@ function moveBlock(plan, dayIndex, dir) {
   return enforceChains([].concat.apply([], bl));
 }
 
+/* ---------- Mitesser: Rezepte gelten für 2 Erwachsene und 4 Kinder, ein Kind isst etwa 0,6 Portionen ---------- */
+var NORMAL = { a: 2, k: 4 };
+function guests() { var g = ls.get('mitesser', null); return g && g.a + g.k > 0 ? g : NORMAL; }
+function portions(g) { return g.a + g.k * 0.6; }
+function factor() { return portions(guests()) / portions(NORMAL); }
+function guestText(g) { return [g.a ? g.a + (g.a === 1 ? ' Erwachsener' : ' Erwachsene') : '', g.k ? g.k + (g.k === 1 ? ' Kind' : ' Kinder') : ''].filter(Boolean).join(', '); }
+// Runde Mengen; beim Einkaufen immer aufrunden, damit es reicht
+function roundAmt(n, unit, buy) {
+  var step = unit === 'g' || unit === 'ml' ? (n >= 100 ? 10 : 5) : unit === 'kg' || unit === 'l' ? 0.1 : unit === 'EL' || unit === 'TL' || !buy ? 0.5 : 1;
+  var q = n / step, r = buy ? Math.ceil(q - 1e-6) : Math.max(1, Math.round(q));
+  return Math.round(r * step * 100) / 100;
+}
+function scaled(it) { var f = factor(); return it.amount == null || it.amount === '' || f === 1 ? it : Object.assign({}, it, { amount: roundAmt(it.amount * f, it.unit) }); }
+
+/* ---------- Eigene Fotos: liegen in der Datenbank des Browsers (IndexedDB), nur auf diesem Gerät ---------- */
+var FOTOS = {};
+function fotoDb(mode, fn) {
+  return new Promise(function (res, rej) {
+    if (!window.indexedDB) return rej(new Error('indexedDB'));
+    var o = indexedDB.open('essensplan', 1);
+    o.onupgradeneeded = function () { o.result.createObjectStore('fotos'); };
+    o.onerror = function () { rej(o.error); };
+    o.onsuccess = function () {
+      var db = o.result, t = db.transaction('fotos', mode), out = fn(t.objectStore('fotos'));
+      t.oncomplete = function () { db.close(); res(out); };
+      t.onerror = t.onabort = function () { db.close(); rej(t.error); };
+    };
+  });
+}
+function loadFotos() {
+  return fotoDb('readonly', function (st) {
+    st.openCursor().onsuccess = function (e) { var c = e.target.result; if (!c) return; FOTOS[c.key] = URL.createObjectURL(new Blob([c.value.data], { type: 'image/jpeg' })); c.continue(); };
+  }).catch(function (e) { console.error(e); });
+}
+function saveFoto(r, blob) {
+  if (LIVE) {
+    return (blob ? api.upload(r.id, blob) : Promise.resolve(null)).then(function (path) { r.image_path = path; r.image_credit = null; return api.saveRecipe(r); });
+  }
+  return (blob ? new Response(blob).arrayBuffer() : Promise.resolve(null)).then(function (data) {
+    return fotoDb('readwrite', function (st) { if (data) st.put({ data: data }, r.id); else st.delete(r.id); });
+  }).then(function () {
+    if (FOTOS[r.id]) URL.revokeObjectURL(FOTOS[r.id]);
+    if (blob) FOTOS[r.id] = URL.createObjectURL(blob); else delete FOTOS[r.id];
+  });
+}
+function fotoOf(r) { return r ? FOTOS[r.id] || (r.image_path ? api.imgUrl(r.image_path) : '') : ''; }
+function fotoBtns(r, what) {
+  return '<label class="btn ghost sm filebtn">' + (fotoOf(r) ? 'Foto ändern' : 'Foto machen') + '<input type="file" accept="image/*" data-foto="' + esc(r.id) + '" aria-label="Foto für ' + esc(r.name) + '"></label>' +
+    (fotoOf(r) ? '<button class="btn ghost sm" type="button" data-nofoto="' + esc(r.id) + '">Foto entfernen</button>' : '');
+}
+/* Foto-Knöpfe in einem offenen Fenster; again zeichnet das Fenster neu */
+function bindFoto(again) {
+  var inp = $('#sheet [data-foto]'), del = $('#sheet [data-nofoto]');
+  if (inp) inp.onchange = function () {
+    var f = inp.files && inp.files[0], r = rec(inp.dataset.foto); if (!f || !r) return;
+    inp.parentNode.classList.add('busy');
+    resize(f, 1200).then(function (b) { return saveFoto(r, b); }).then(function () { render(); again(); toast('Foto gespeichert'); })
+      .catch(function (e) { console.error(e); inp.parentNode.classList.remove('busy'); inp.value = ''; toast('Das Foto konnte nicht gespeichert werden.'); });
+  };
+  if (del) del.onclick = function (e) {
+    e.stopPropagation(); var r = rec(del.dataset.nofoto);
+    ask('Foto von „' + r.name + '“ entfernen?', 'Entfernen').then(function (ok) { if (!ok) return again(); saveFoto(r, null).then(function () { render(); again(); }).catch(fail); });
+  };
+}
+
 /* ---------- Bausteine ---------- */
 function picHtml(r, withCredit) {
-  if (r && r.image_path) {
-    return '<div class="pic"><img src="' + esc(api.imgUrl(r.image_path)) + '" alt="" loading="lazy">' + (withCredit && r.image_credit ? '<span class="credit">' + esc(r.image_credit) + '</span>' : '') + '</div>';
+  var src = fotoOf(r);
+  if (src) {
+    return '<div class="pic"><img src="' + esc(src) + '" alt="" loading="lazy">' + (withCredit && r.image_credit ? '<span class="credit">' + esc(r.image_credit) + '</span>' : '') + '</div>';
   }
   return '<div class="pic"><div class="ph" style="background:' + hue(r ? r.name : '') + '"><svg viewBox="0 0 120 120"><use href="#plate" xlink:href="#plate"/></svg></div></div>';
 }
 function amountText(it) { return it.amount == null || it.amount === '' ? '' : fmtNum(+it.amount) + (it.unit ? ' ' + unitText(it.unit, +it.amount) : ''); }
 function backHtml(r, i) {
   var lis = (r.ingredients || []).map(function (it) {
-    return '<li class="' + (it.cat === 'Reste' ? 'rest' : '') + '"><span class="amt">' + esc(amountText(it)) + '</span><span>' + esc(it.name) + '</span></li>';
+    return '<li class="' + (it.cat === 'Reste' ? 'rest' : '') + '"><span class="amt">' + esc(amountText(scaled(it))) + '</span><span>' + esc(it.name) + '</span></li>';
   }).join('');
-  var fu = rec(r.follow_up);
-  return '<h3>' + esc(r.name) + '</h3><h4>Zutaten</h4><ul>' + (lis || '<li>Noch keine Zutaten eingetragen.</li>') + '</ul>' +
-    '<h4>Zubereitung</h4><div class="steps">' + (esc(r.steps) || 'Noch keine Zubereitung eingetragen.') + '</div>' +
+  var fu = rec(r.follow_up), other = factor() !== 1;
+  return '<h3>' + esc(r.name) + '</h3><h4>Zutaten für ' + esc(guestText(guests())) + '</h4><ul>' + (lis || '<li>Noch keine Zutaten eingetragen.</li>') + '</ul>' +
+    '<h4>Zubereitung</h4>' + (other ? '<p class="hint">Mengen im Text unten (z. B. Wasser) gelten für ' + guestText(NORMAL) + '. Nimm davon das ' + fmtNum(Math.round(factor() * 10) / 10) + '-Fache.</p>' : '') + '<div class="steps">' + (esc(r.steps) || 'Noch keine Zubereitung eingetragen.') + '</div>' +
     (fu ? '<p class="hint">Am nächsten Tag gibt es daraus: <b>' + esc(fu.name) + '</b></p>' : '') +
+    (rec(r.follow_soft) ? '<p class="hint">Passt gut für den nächsten Tag: <b>' + esc(rec(r.follow_soft).name) + '</b></p>' : '') +
     '<p class="hint">Antippen zum Umdrehen.</p>';
 }
 function openSheet(html) { $('#sheet').innerHTML = html; $('#modal').hidden = false; document.body.style.overflow = 'hidden'; }
@@ -224,7 +310,7 @@ function ask(text, okLabel) {
 }
 
 /* Kategorien: ein Rezept kann mehrere haben ("tags" in rezepte.json) */
-var TAGS = ['Suppe', 'Nudeln', 'Reis', 'Kartoffeln', 'Hähnchen', 'Hackfleisch', 'Fleisch', 'Fisch', 'Fufu', 'Ofengericht', 'Vegetarisch', 'Süßes', 'Schnell', 'Resteessen'];
+var TAGS = ['Suppe', 'Nudeln', 'Reis', 'Kartoffeln', 'Hähnchen', 'Hackfleisch', 'Fleisch', 'Fisch', 'Fufu', 'Ofengericht', 'Vegetarisch', 'Süßes', 'Salat', 'Schnell', 'Resteessen'];
 
 /* Auswahl eines Gerichts (Eltern und Kinder) */
 function pickRecipe(title, current, cb, kind) {
@@ -274,7 +360,7 @@ function render() {
   whoBtn.hidden = !who; whoBtn.textContent = who === 'eltern' ? 'Eltern' : (who || '');
   var parent = who === 'eltern' && S.session;
   setKidTheme(who && who !== 'eltern' && S.settings.kids.indexOf(who) >= 0 ? who : null);
-  $('#tabs').hidden = !parent;
+  $('#tabs').hidden = !parent; $('#settings').hidden = !parent;
   if (!S.loaded) return;
   if (!who) return renderWho();
   if (who === 'eltern') return S.session ? renderParent() : renderLogin();
@@ -330,11 +416,17 @@ function renderWeek() {
     '<button class="btn sm" type="button" data-act="newweek">Neue Woche</button></div><div class="wgrid">';
   S.plan.forEach(function (id, i) {
     var r = rec(id), lock = lockedBy(S.plan, i);
-    var tag = '<span class="wtag">Tag ' + (i + 1) + '</span>' + (lock >= 0 ? '<span class="wrest">Reste</span>' : '');
-    if (r) html += '<button type="button" class="wtile" data-open="' + i + '">' + picHtml(r) + tag + (dessertOf(i) ? '<span class="wdes">+ Nachtisch</span>' : '') + '<b>' + esc(r.name) + '</b></button>';
+    var de = dessertOf(i), tag = '<span class="wtag">Tag ' + (i + 1) + '</span>' + (lock >= 0 || softFrom(S.plan, i) ? '<span class="wrest">Reste</span>' : '');
+    if (r) html += '<button type="button" class="wtile" data-open="' + i + '">' + '<span class="wpic">' + picHtml(r) + desDot(de) + '</span>' + tag + '<b>' + esc(r.name) + '</b></button>';
     else html += '<button type="button" class="wtile empty" data-act="pick" data-i="' + i + '"><span class="wplus">+</span>' + tag + '<b>Gericht wählen</b></button>';
   });
-  $('#view').innerHTML = html + '</div>';
+  var g = guests();
+  $('#view').innerHTML = html + '</div>' + (factor() !== 1 || g.a !== NORMAL.a ? '<p class="note guestnote">Gerechnet für ' + esc(guestText(g)) + ' <button class="btn ghost sm" type="button" data-act="settings">Ändern</button></p>' : '');
+}
+/* Kleiner Kreis im Bild, wenn es an dem Tag Nachtisch gibt */
+function desDot(de) {
+  if (!de) return ''; var src = fotoOf(de);
+  return '<span class="desdot" title="' + esc(de.name) + '">' + (src ? '<img src="' + esc(src) + '" alt="Nachtisch: ' + esc(de.name) + '">' : '<svg viewBox="0 0 40 40" role="img" aria-label="Nachtisch: ' + esc(de.name) + '"><path d="M8 20h24l-3 9a4 4 0 0 1-4 3H15a4 4 0 0 1-4-3z" fill="#a9d6ff"/><path d="M8 20a6 6 0 0 1 5-8 8 8 0 0 1 14 0 6 6 0 0 1 5 8z" fill="#fff1bf"/><circle cx="20" cy="8" r="3.4" fill="#d9467f"/><path d="M15 16l2 1M23 15l2 1M19 18l2-1" stroke="#8a5a3c" stroke-width="2" stroke-linecap="round"/></svg>') + '</span>';
 }
 
 /* Große Karte: Antippen dreht um */
@@ -344,9 +436,10 @@ function openDay(i) {
   var html = '<div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span><span class="date">' + esc(dayLabel(st.start_date, i)) + '</span>' +
     (lock >= 0 ? '<span class="chain">Reste von Tag ' + (lock + 1) + '</span>' : '') + '</div>' +
     '<div class="card big" data-bigflip><div class="inner">' +
-    '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + picHtml(r, true) + '<div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
+    '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + '<span class="wpic">' + picHtml(r, true) + desDot(de) + '</span><div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
     '<div class="face back">' + backHtml(r, i) + '</div></div></div>' +
-    '<div class="desrow">' + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') + '</div><div class="bar">';
+    '<div class="desrow"><button class="btn sm eaten" type="button" data-a="eaten">✓ Bereits gegessen</button>' + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') +
+    fotoBtns(r) + '</div><div class="bar">';
   if (lock >= 0) html += '<span class="note left">Wird automatisch mit Tag ' + (lock + 1) + ' geplant.</span>';
   else html += '<button class="btn sm left" type="button" data-a="pick">Ändern</button>' +
     '<button class="btn sm" type="button" data-a="up" aria-label="Einen Tag früher"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
@@ -354,14 +447,17 @@ function openDay(i) {
   html += '<button class="btn sm main" type="button" data-a="close">Schließen</button></div>';
   openSheet(html);
   $('#sheet').classList.add('daysheet');
+  bindFoto(function () { openDay(i); });
   $('#sheet').onclick = function (e) {
     var c = e.target.closest('[data-bigflip]'); if (c) { c.classList.toggle('flipped'); return; }
     var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
     var a = b.dataset.a; $('#sheet').onclick = null; closeSheet();
-    if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { var p = S.plan.slice(); p[i] = id; savePlan(p); });
+    if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { pickDay(i, id); });
     else if (a === 'despick') pickRecipe('Nachtisch für Tag ' + (i + 1), de ? de.id : null, function (id) { setDessert(i, id); }, 'Nachtisch');
+    else if (a === 'eaten') markEaten(i);
     else if (a === 'desshow') {
-      openSheet('<div class="desview">' + backHtml(de).replace('<p class="hint">Antippen zum Umdrehen.</p>', '') + '</div><div class="bar"><button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
+      openSheet('<div class="desview">' + (fotoOf(de) ? '<div class="desfoto">' + picHtml(de) + '</div>' : '') + backHtml(de).replace('<p class="hint">Antippen zum Umdrehen.</p>', '') + '</div><div class="desrow">' + fotoBtns(de) + '</div><div class="bar"><button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
+      bindFoto(function () { openDay(i); });
       $('#sheet').onclick = function (ev) { if (ev.target.closest('[data-a]')) { $('#sheet').onclick = null; closeSheet(); openDay(i); } };
     }
     else if (a === 'up' || a === 'down') savePlan(moveBlock(S.plan.slice(), i, a === 'up' ? -1 : 1));
@@ -373,10 +469,45 @@ function savePlan(plan) {
   return api.savePlan(S.plan).catch(fail);
 }
 
-/* Einkaufsliste */
-function shoppingList() {
+/* Bereits gegessen: Karte weg, alles rückt auf, hinten wird ein Tag frei */
+function markEaten(i) {
+  var from = i; while (lockedBy(S.plan, from) >= 0) from--; // Reste gibt es nur, wenn das Gericht davor auch gegessen ist
+  var n = i - from + 1, gone = [], oldKey = checkKey(), oldStart = S.settings.start_date;
+  for (var k = from; k <= i; k++) gone.push(k);
+  var names = gone.map(function (g) { return rec(S.plan[g]).name; });
+  var before = { plan: S.plan.slice(), des: desserts(), checked: ls.get(oldKey, {}), props: S.proposals };
+
+  // Verbrauchte Mengen von den Haken abziehen, sonst gilt Gegessenes beim nächsten Mal noch als gekauft
+  var left = {}, ch = JSON.parse(JSON.stringify(before.checked));
+  shoppingList(S.plan.map(function (id, d) { return gone.indexOf(d) < 0; })).forEach(function (x) { left[x.key] = x; });
+  shoppingList().forEach(function (x) {
+    if (ch[x.key] == null) return;
+    if (x.amt != null) ch[x.key] = Math.round((ch[x.key] - x.amt + (left[x.key] ? left[x.key].amt : 0)) * 1000) / 1000;
+    if (x.amt == null ? !left[x.key] : ch[x.key] <= 0) delete ch[x.key];
+  });
+
+  function shift(list) { var l = list.slice(); l.splice(from, n); for (var m = 0; m < n; m++) l.push(null); return l; }
+  var des = {};
+  Object.keys(before.des).forEach(function (d) { d = +d; if (d < from) des[d] = before.des[d]; else if (d > i) des[d - n] = before.des[d]; });
+  // Tag 1 ist jetzt der nächste Tag, aber nie in der Vergangenheit und höchstens morgen
+  var start = oldStart;
+  if (oldStart) { var q = oldStart.split('-'), nd = new Date(+q[0], +q[1] - 1, +q[2] + n); start = dateStr(nd); if (start < todayStr()) start = todayStr(); if (start > todayStr(1)) start = oldStart > todayStr(1) ? oldStart : todayStr(1); }
+
+  function apply(plan, desMap, checked, date, props) {
+    ls.del(checkKey()); S.settings.start_date = date; ls.set(checkKey(), checked); ls.set('desserts', desMap);
+    S.choice = null; S.proposals = props;
+    savePlan(plan); api.saveSettings({ start_date: date }).catch(fail);
+    if (props.length) api.saveProposals(props).catch(fail);
+  }
+  apply(shift(S.plan), des, ch, start, before.props.map(function (p) { return Object.assign({}, p, { days: shift(p.days || []) }); }));
+  toastUndo(names.join(' und ') + ': gegessen!', function () { apply(before.plan, before.des, before.checked, oldStart, before.props); });
+}
+
+/* Einkaufsliste (only: optional, welche Tage zählen) */
+function shoppingList(only) {
   var map = {}, order = [];
   S.plan.forEach(function (id, i) {
+    if (only && !only[i]) return;
     var r = rec(id), de = dessertOf(i);
     (r ? r.ingredients || [] : []).concat(de ? de.ingredients || [] : []).forEach(function (it) {
       if (it.cat === 'Reste' || !it.name) return;
@@ -389,7 +520,8 @@ function shoppingList() {
       if (map[key].days.indexOf(i + 1) < 0) map[key].days.push(i + 1);
     });
   });
-  return order.map(function (k) { return map[k]; });
+  var f = factor();
+  return order.map(function (k) { var x = map[k]; if (x.amt != null) x.amt = f === 1 ? Math.round(x.amt * 1000) / 1000 : roundAmt(x.amt * f, x.unit, true); return x; });
 }
 function qtyText(x) {
   if (x.amt == null) return '';
@@ -413,12 +545,14 @@ function setStaple(name, v) {
   var st = ls.get('vorrat', {}); st[name] = v; ls.set('vorrat', st);
   if (v === 'kaufen' && !extras().some(function (x) { return x.name === name && ls.get(checkKey(), {})['extra|' + x.id] == null; })) {
     var hit = STAPLES.filter(function (x) { return x[0] === name; })[0];
-    ls.set('extras', extras().concat([{ id: Date.now() + '-' + Math.floor(Math.random() * 1000), name: name, unit: '', amount: null, cat: hit[1] }]));
+    ls.set('extras', extras().filter(function (x) { return x.name !== name; }).concat([{ id: Date.now() + '-' + Math.floor(Math.random() * 1000), name: name, unit: '', amount: null, cat: hit[1] }]));
   }
   render();
 }
 function checkKey() { return 'checked.' + (S.settings.start_date || 'x'); }
 function isDone(x, checked) { var c = checked[x.key]; return c != null && (x.amt == null || c >= x.amt); }
+/* Kurze Liste: nur, was noch fehlt (ein Teil kann schon gekauft sein) */
+function missing(x, checked) { var c = checked[x.key]; return c != null && x.amt != null && c < x.amt ? Object.assign({}, x, { amt: Math.round((x.amt - c) * 1000) / 1000 }) : x; }
 /* Eigene Artikel (Milch, Klopapier …): nur auf diesem Gerät */
 function extras() { return ls.get('extras', []); }
 function shopItems() {
@@ -436,29 +570,35 @@ function shopCount() {
   var left = items.filter(function (x) { return !isDone(x, checked); }).length;
   return items.length ? (left ? left + ' von ' + items.length + ' noch offen' : 'Alles im Wagen!') : 'noch leer';
 }
+function shopAll() { return ls.get('shopview', 'offen') === 'alles'; }
+var SHOP_DONE = '<p class="empty"><b>Alles im Wagen!</b>Unter „Alles“ siehst du die ganze Liste mit den abgehakten Sachen.</p>';
 function renderShop() {
-  var items = shopItems(), checked = ls.get(checkKey(), {});
-  var html = '<div class="vhead"><div style="flex:1 1 260px"><h2>Einkaufsliste</h2><p>Für Tag 1 bis ' + S.plan.length + ' · <span id="shopcount">' + shopCount() + '</span></p></div>' +
-    '<div class="row"><button class="btn sm" type="button" data-act="copy">Liste kopieren</button><button class="btn ghost sm" type="button" data-act="uncheck">Haken entfernen</button></div></div>' +
+  var items = shopItems(), checked = ls.get(checkKey(), {}), all = shopAll();
+  var html = '<div class="vhead"><div style="flex:1 1 260px"><h2>Einkaufsliste</h2><p>Für Tag 1 bis ' + S.plan.length + ' · ' + esc(guestText(guests())) + ' · <span id="shopcount">' + shopCount() + '</span></p></div>' +
+    '<div class="row"><button class="btn sm" type="button" data-act="copy">Liste kopieren</button>' + (all ? '<button class="btn ghost sm" type="button" data-act="uncheck">Haken entfernen</button>' : '') + '</div></div>' +
+    '<div class="seg" role="group" aria-label="Ansicht der Liste"><button type="button" data-shopview="offen" aria-pressed="' + !all + '">Noch offen</button><button type="button" data-shopview="alles" aria-pressed="' + all + '">Alles</button></div>' +
     '<form class="addextra" id="addextra"><input class="t" id="extraname" placeholder="Noch etwas? z. B. 2 l Milch" aria-label="Eigenen Artikel hinzufügen" autocomplete="off" enterkeyhint="done"><button class="btn main" type="submit" aria-label="Hinzufügen">+</button></form>' + stapleHtml();
   if (!items.length) { $('#view').innerHTML = html + '<p class="empty"><b>Noch nichts geplant</b>Wähle unter „Woche“ Gerichte aus, dann steht hier, was du kaufen musst.</p>'; return; }
+  if (!all) items = items.filter(function (x) { return !isDone(x, checked); });
+  if (!items.length) { $('#view').innerHTML = html + SHOP_DONE; return; }
   html += '<div class="shop">';
   CATS.forEach(function (c) {
     var g = items.filter(function (x) { return x.cat === c; }); if (!g.length) return;
     html += '<section class="group"><h3>' + esc(c) + '</h3>' + g.map(function (x) {
       var done = isDone(x, checked);
-      return '<label class="item' + (done ? ' done' : '') + '"><input type="checkbox" data-key="' + esc(x.key) + '" data-amt="' + (x.amt == null ? '' : x.amt) + '"' + (done ? ' checked' : '') + '>' +
-        '<span class="q">' + esc(qtyText(x)) + '</span><span class="n">' + esc(x.name) + '</span>' +
+      return '<label class="item' + (done ? ' done' : '') + '"><input type="checkbox" data-key="' + esc(x.key) + '" data-amt="' + (x.amt == null ? '' : x.amt) + '"' + (!all && checked[x.key] != null ? ' data-had="' + checked[x.key] + '"' : '') + (done ? ' checked' : '') + '>' +
+        '<span class="q">' + esc(qtyText(all ? x : missing(x, checked))) + '</span><span class="n">' + esc(x.name) + '</span>' +
         (x.extra ? '<button type="button" class="xdel" data-rmextra="' + esc(x.id) + '" aria-label="' + esc(x.name) + ' löschen">✕</button>' : '<span class="d">Tag ' + x.days.join(', ') + '</span>') + '</label>';
     }).join('') + '</section>';
   });
   $('#view').innerHTML = html + '</div>';
 }
 function shopText() {
-  var items = shopItems(), out = [];
+  var checked = ls.get(checkKey(), {}), all = shopAll(), out = [];
+  var items = shopItems().filter(function (x) { return all || !isDone(x, checked); });
   CATS.forEach(function (c) {
     var g = items.filter(function (x) { return x.cat === c; }); if (!g.length) return;
-    out.push(c + ':'); g.forEach(function (x) { out.push('- ' + (qtyText(x) ? qtyText(x) + ' ' : '') + x.name); }); out.push('');
+    out.push(c + ':'); g.forEach(function (x) { if (!all) x = missing(x, checked); out.push('- ' + (qtyText(x) ? qtyText(x) + ' ' : '') + x.name); }); out.push('');
   });
   return out.join('\n').trim();
 }
@@ -544,6 +684,30 @@ function resize(file, max) {
     };
     img.onerror = rej; img.src = url;
   });
+}
+
+/* Einstellungen */
+function openSettings() {
+  var g = Object.assign({}, guests());
+  function line(k, label, note) {
+    return '<div class="setrow"><span><b>' + label + '</b><small>' + note + '</small></span><div class="stepper"><button type="button" data-g="' + k + '" data-d="-1" aria-label="' + label + ': weniger"' + (g[k] <= 0 || g.a + g.k <= 1 ? ' disabled' : '') + '>−</button><span aria-live="polite">' + g[k] + '</span><button type="button" data-g="' + k + '" data-d="1" aria-label="' + label + ': mehr"' + (g[k] >= 30 ? ' disabled' : '') + '>+</button></div></div>';
+  }
+  function draw() {
+    var normal = g.a === NORMAL.a && g.k === NORMAL.k;
+    $('#sheet').innerHTML = '<h2>Einstellungen</h2><section class="panel"><h3>Mitesser</h3><p class="note">Habt ihr Besuch? Rezepte und Einkaufsliste rechnen sich automatisch um.</p>' +
+      line('a', 'Erwachsene', 'ganze Portion') + line('k', 'Kinder', 'gut eine halbe Portion') +
+      '<p class="note">' + (normal ? 'Das ist eure normale Familie.' : 'Gilt für alle geplanten Tage, bis du es zurückstellst.') + '</p>' +
+      (normal ? '' : '<button class="btn sm" type="button" data-a="normal">Zurück auf ' + guestText(NORMAL) + '</button>') +
+      '</section><div class="bar"><button class="btn main" type="button" data-a="close">Fertig</button></div>';
+  }
+  function keep() { if (g.a === NORMAL.a && g.k === NORMAL.k) ls.del('mitesser'); else ls.set('mitesser', g); draw(); render(); }
+  openSheet(''); draw();
+  $('#sheet').onclick = function (e) {
+    var b = e.target.closest('[data-g],[data-a]'); if (!b || b.disabled) return;
+    if (b.dataset.g) { g[b.dataset.g] += +b.dataset.d; keep(); var n = $('#sheet [data-g="' + b.dataset.g + '"][data-d="' + b.dataset.d + '"]'); if (n && !n.disabled) n.focus(); return; }
+    if (b.dataset.a === 'normal') { g = Object.assign({}, NORMAL); keep(); return; }
+    $('#sheet').onclick = null; closeSheet();
+  };
 }
 
 /* Kinder-Verwaltung und Vorschläge */
@@ -650,9 +814,11 @@ document.addEventListener('click', function (e) {
   var w = t.closest('[data-who]');
   if (w) { S.who = w.dataset.who || null; S.who ? ls.set('who', S.who) : ls.del('who'); S.planning = false; if (S.who === 'eltern') S.tab = 'woche'; load(); return; }
   if (t.closest('#who')) { if (S.planning) return; S.who = null; ls.del('who'); render(); return; }
+  if (t.closest('#settings')) { openSettings(); return; }
   if (t.closest('#refresh')) { load().then(function () { toast('Aktualisiert'); }); return; }
   var pn = t.closest('[data-pin]'); if (pn) { pinKey(pn.dataset.pin); return; }
   var rx = t.closest('[data-rmextra]'); if (rx) { e.preventDefault(); ls.set('extras', extras().filter(function (x) { return x.id !== rx.dataset.rmextra; })); render(); return; }
+  var sv = t.closest('[data-shopview]'); if (sv) { ls.set('shopview', sv.dataset.shopview); render(); return; }
   var sp = t.closest('[data-staple]'); if (sp) { setStaple(sp.dataset.staple, sp.dataset.v); return; }
   var od = t.closest('[data-open]'); if (od) { openDay(+od.dataset.open); return; }
   var rk = t.closest('[data-rmkid]');
@@ -675,7 +841,7 @@ document.addEventListener('click', function (e) {
   }
   var a = t.closest('[data-act]'); if (!a) return;
   var act = a.dataset.act, i = +a.dataset.i;
-  if (act === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { var p = S.plan.slice(); p[i] = id; savePlan(p); });
+  if (act === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { pickDay(i, id); });
   else if (act === 'up' || act === 'down') savePlan(moveBlock(S.plan.slice(), i, act === 'up' ? -1 : 1));
   else if (act === 'days-' || act === 'days+') {
     var n = Math.max(1, Math.min(14, S.settings.days + (act === 'days+' ? 1 : -1))); if (n === S.settings.days) return;
@@ -692,8 +858,12 @@ document.addEventListener('click', function (e) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Liste kopiert'); }, function () { toast('Kopieren ging leider nicht'); });
     else toast('Kopieren geht in diesem Browser nicht');
   }
+  else if (act === 'settings') openSettings();
   else if (act === 'restaple') { ls.del('vorrat'); render(); }
-  else if (act === 'uncheck') { ls.del(checkKey()); render(); }
+  else if (act === 'uncheck') {
+    var ck = checkKey(), old = ls.get(ck, {}); ls.del(ck); render();
+    if (Object.keys(old).length) toastUndo('Alle Haken entfernt', function () { ls.set(ck, old); render(); });
+  }
   else if (act === 'applyprop') {
     var p4 = S.choice.map(function (k) { return k || null; }), ids = S.proposals.map(function (x) { return x.id; });
     savePlan(p4).then(function () { return api.closeProposals(ids); }).then(function () { S.choice = null; toast('Plan übernommen'); return load(); }).catch(fail);
@@ -718,8 +888,20 @@ document.addEventListener('keydown', function (e) {
 document.addEventListener('change', function (e) {
   var t = e.target;
   if (t.matches('input[data-key]')) {
-    var c = ls.get(checkKey(), {}); if (t.checked) c[t.dataset.key] = t.dataset.amt === '' ? 1 : +t.dataset.amt; else delete c[t.dataset.key]; ls.set(checkKey(), c);
-    t.closest('.item').classList.toggle('done', t.checked); $('#shopcount').textContent = shopCount(); return;
+    var c = ls.get(checkKey(), {}); if (t.checked) c[t.dataset.key] = t.dataset.amt === '' ? 1 : +t.dataset.amt; else if (t.dataset.had) c[t.dataset.key] = +t.dataset.had; else delete c[t.dataset.key]; ls.set(checkKey(), c);
+    var row = t.closest('.item'); row.classList.toggle('done', t.checked); $('#shopcount').textContent = shopCount();
+    // Kurze Liste: Abgehaktes noch kurz zeigen (falls verklickt), dann ausblenden
+    if (!shopAll()) setTimeout(function () {
+      if (!t.checked || !document.contains(row)) return;
+      row.classList.add('gone');
+      setTimeout(function () {
+        if (!t.checked) { row.classList.remove('gone'); return; }
+        var sec = row.closest('.group'), shop = row.closest('.shop'); row.remove();
+        if (sec && !sec.querySelector('.item')) sec.remove();
+        if (shop && !shop.querySelector('.item')) shop.outerHTML = SHOP_DONE;
+      }, 250);
+    }, 700);
+    return;
   }
   if (t.id === 'kopen') { S.settings.kids_open = t.checked; render(); api.saveSettings({ kids_open: t.checked }).catch(fail); }
 });
@@ -736,5 +918,5 @@ setInterval(function () { if (!document.hidden && S.loaded && $('#modal').hidden
 /* ---------- Start ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-api.session().then(function (s) { S.session = s; if (!LIVE && !S.who) { S.who = 'eltern'; ls.set('who', 'eltern'); } }).catch(function () {}).then(load);
+api.session().then(function (s) { S.session = s; if (!LIVE && !S.who) { S.who = 'eltern'; ls.set('who', 'eltern'); } }).catch(function () {}).then(function () { return LIVE ? null : Promise.race([loadFotos(), new Promise(function (r) { setTimeout(r, 2500); })]); }).then(load);
 })();
