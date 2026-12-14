@@ -111,6 +111,7 @@
     "follow_up": "Gebratener Reis mit Hähnchen",
     "ingredients": [
       {"amount": 1200, "unit": "g", "name": "Hähnchenbrustfilet", "cat": "Fleisch & Fisch"},
+      {"amount": 1000, "unit": "g", "name": "Brokkoli", "cat": "Obst & Gemüse"},
       {"amount": 1000, "unit": "g", "name": "Reis", "cat": "Vorrat"},
       {"amount": 4, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
       {"amount": 400, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
@@ -119,7 +120,7 @@
       {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
       {"amount": 1, "unit": "TL", "name": "Paprikapulver", "cat": "Gewürze"}
     ],
-    "steps": "1. Den ganzen Reis (1000 g) kochen.\n2. Hähnchen in Streifen schneiden, portionsweise in Öl goldbraun und ganz durchbraten, salzen und pfeffern.\n3. Für morgen: die Hälfte vom Reis und ein Drittel vom Fleisch ohne Soße zügig abkühlen lassen und abgedeckt in den Kühlschrank stellen.\n4. Zwiebeln in Streifen schneiden und in der Pfanne weich braten. Mehl und Paprikapulver darüberstäuben, 300 ml Wasser, Brühpulver und Sahne einrühren und 5 Minuten köcheln lassen.\n5. Restliches Fleisch in die Soße geben, heiß werden lassen und mit Reis servieren."
+    "steps": "1. Den ganzen Reis (1000 g) kochen.\n2. Hähnchen in Streifen schneiden, portionsweise in Öl goldbraun und ganz durchbraten, salzen und pfeffern.\n3. Für morgen: die Hälfte vom Reis und ein Drittel vom Fleisch ohne Soße zügig abkühlen lassen und abgedeckt in den Kühlschrank stellen.\n4. Zwiebeln in Streifen schneiden und in der Pfanne weich braten. Mehl und Paprikapulver darüberstäuben, 300 ml Wasser, Brühpulver und Sahne einrühren und 5 Minuten köcheln lassen.\n5. Brokkoli in Röschen teilen und mit wenig Wasser und etwas Salz zugedeckt 6 bis 8 Minuten dünsten.\n6. Restliches Fleisch in die Soße geben, heiß werden lassen und mit Reis und Brokkoli servieren."
   },
   {
     "name": "Gebratener Reis mit Hähnchen",
@@ -162,5 +163,207 @@
       {"amount": 1, "unit": "Glas", "name": "Apfelmus", "cat": "Vorrat"}
     ],
     "steps": "1. Mehl, Zucker und eine Prise Salz mischen. Milch nach und nach einrühren, bis der Teig glatt ist, dann die Eier unterrühren.\n2. Teig 15 Minuten ruhen lassen.\n3. Etwas Öl in der Pfanne erhitzen, eine Kelle Teig hineingeben und dünn verteilen.\n4. Von beiden Seiten goldbraun backen. Fertige Pfannkuchen im Ofen bei 80 °C warm halten.\n5. Mit Apfelmus oder anderem Belag servieren, zum Beispiel Marmelade, Nutella oder Zucker."
+  },
+  {
+    "name": "Pizza Hawaii und Thunfisch",
+    "tags": ["Ofengericht", "Fisch"],
+    "ingredients": [
+      {"amount": 1000, "unit": "g", "name": "Mehl", "cat": "Vorrat"},
+      {"amount": 2, "unit": "Packung", "name": "Trockenhefe", "cat": "Vorrat"},
+      {"amount": 6, "unit": "EL", "name": "Olivenöl", "cat": "Vorrat"},
+      {"amount": 1, "unit": "TL", "name": "Zucker", "cat": "Vorrat"},
+      {"amount": null, "unit": "", "name": "Salz", "cat": "Gewürze"},
+      {"amount": 500, "unit": "g", "name": "Passierte Tomaten", "cat": "Vorrat"},
+      {"amount": 2, "unit": "TL", "name": "Oregano", "cat": "Gewürze"},
+      {"amount": 400, "unit": "g", "name": "Geriebener Käse", "cat": "Kühlregal"},
+      {"amount": 200, "unit": "g", "name": "Kochschinken", "cat": "Kühlregal"},
+      {"amount": 1, "unit": "Dose", "name": "Ananas", "cat": "Vorrat"},
+      {"amount": 2, "unit": "Dose", "name": "Thunfisch", "cat": "Vorrat"},
+      {"amount": 1, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"}
+    ],
+    "steps": "1. Mehl, Hefe, Zucker und 2 TL Salz mischen. 600 ml lauwarmes Wasser und Olivenöl dazugeben und 8 Minuten zu einem glatten Teig kneten.\n2. Zugedeckt an einem warmen Ort ca. 1 Stunde gehen lassen.\n3. Backofen auf 220 °C Ober-/Unterhitze vorheizen. Teig halbieren und auf zwei Blechen mit Backpapier ausrollen.\n4. Passierte Tomaten mit Oregano und Salz würzen und auf dem Teig verteilen.\n5. Ein Blech mit Schinken und Ananas belegen, das andere mit abgetropftem Thunfisch und Zwiebelringen. Käse darüberstreuen.\n6. Nacheinander jeweils 15 bis 20 Minuten goldbraun backen."
+  },
+  {
+    "name": "Gefüllte Zucchini",
+    "tags": ["Hackfleisch", "Ofengericht"],
+    "ingredients": [
+      {"amount": 6, "unit": "Stück", "name": "Zucchini", "cat": "Obst & Gemüse"},
+      {"amount": 750, "unit": "g", "name": "Hackfleisch (gemischt)", "cat": "Fleisch & Fisch"},
+      {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
+      {"amount": 500, "unit": "g", "name": "Passierte Tomaten", "cat": "Vorrat"},
+      {"amount": 200, "unit": "g", "name": "Geriebener Käse", "cat": "Kühlregal"},
+      {"amount": 2, "unit": "EL", "name": "Olivenöl", "cat": "Vorrat"},
+      {"amount": 1, "unit": "TL", "name": "Oregano", "cat": "Gewürze"}
+    ],
+    "steps": "1. Backofen auf 200 °C Ober-/Unterhitze vorheizen. Zucchini längs halbieren, aushöhlen und das Innere klein würfeln.\n2. Zwiebeln und Knoblauch würfeln, mit dem Hackfleisch in Olivenöl krümelig und ganz durchbraten. Zucchiniwürfel kurz mitbraten.\n3. Die Hälfte der passierten Tomaten unterrühren, mit Salz, Pfeffer und Oregano würzen.\n4. Restliche Tomaten in eine Auflaufform geben, Zucchini hineinsetzen, füllen und mit Käse bestreuen.\n5. Ca. 30 Minuten backen."
+  },
+  {
+    "name": "Nudel-Schinken-Auflauf",
+    "tags": ["Nudeln", "Ofengericht"],
+    "ingredients": [
+      {"amount": 750, "unit": "g", "name": "Kurze Nudeln", "cat": "Vorrat"},
+      {"amount": 400, "unit": "g", "name": "Kochschinken", "cat": "Kühlregal"},
+      {"amount": 400, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
+      {"amount": 200, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
+      {"amount": 4, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
+      {"amount": 300, "unit": "g", "name": "Geriebener Käse", "cat": "Kühlregal"},
+      {"amount": null, "unit": "", "name": "Muskat", "cat": "Gewürze"}
+    ],
+    "steps": "1. Backofen auf 200 °C Ober-/Unterhitze vorheizen. Nudeln 2 Minuten kürzer als auf der Packung angegeben kochen.\n2. Schinken würfeln und mit den Nudeln in eine große Auflaufform geben.\n3. Sahne, Milch, Eier und die Hälfte vom Käse verquirlen, mit Salz, Pfeffer und Muskat würzen und darübergießen.\n4. Restlichen Käse darüberstreuen und 30 bis 35 Minuten goldbraun backen."
+  },
+  {
+    "name": "Kartoffelpüree mit Spinat und Rührei",
+    "tags": ["Kartoffeln", "Vegetarisch"],
+    "ingredients": [
+      {"amount": 2000, "unit": "g", "name": "Kartoffeln (mehlig)", "cat": "Obst & Gemüse"},
+      {"amount": 400, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
+      {"amount": 80, "unit": "g", "name": "Butter", "cat": "Kühlregal"},
+      {"amount": 1000, "unit": "g", "name": "Rahmspinat (TK)", "cat": "Tiefkühl"},
+      {"amount": 12, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
+      {"amount": null, "unit": "", "name": "Muskat", "cat": "Gewürze"}
+    ],
+    "steps": "1. Kartoffeln schälen, würfeln und in Salzwasser ca. 20 Minuten weich kochen.\n2. Spinat nach Packungsangabe erwärmen.\n3. Kartoffeln abgießen und stampfen. Warme Milch und 60 g Butter unterrühren, mit Salz und Muskat abschmecken.\n4. Eier verquirlen und salzen. In der restlichen Butter bei mittlerer Hitze stocken lassen.\n5. Alles zusammen servieren."
+  },
+  {
+    "name": "Fischstäbchen mit Pommes und Möhrensalat",
+    "tags": ["Fisch", "Kartoffeln", "Schnell"],
+    "ingredients": [
+      {"amount": 1500, "unit": "g", "name": "Pommes (TK)", "cat": "Tiefkühl"},
+      {"amount": 30, "unit": "Stück", "name": "Fischstäbchen (TK)", "cat": "Tiefkühl"},
+      {"amount": 1000, "unit": "g", "name": "Möhren", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "Stück", "name": "Äpfel", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Stück", "name": "Zitrone", "cat": "Obst & Gemüse"},
+      {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 1, "unit": "EL", "name": "Zucker", "cat": "Vorrat"},
+      {"amount": 1, "unit": "Stück", "name": "Ketchup", "cat": "Vorrat"}
+    ],
+    "steps": "1. Backofen nach Packungsangabe vorheizen und die Pommes auf zwei Blechen backen.\n2. Möhren und Äpfel raspeln. Mit Zitronensaft, Öl, Zucker und etwas Salz mischen und ziehen lassen.\n3. Fischstäbchen nach Packungsangabe im Ofen oder in der Pfanne goldbraun braten.\n4. Pommes salzen und alles mit Ketchup servieren."
+  },
+  {
+    "name": "Panierter Fisch mit Salzkartoffeln und Quarkdip",
+    "tags": ["Fisch", "Kartoffeln"],
+    "ingredients": [
+      {"amount": 1800, "unit": "g", "name": "Kartoffeln (festkochend)", "cat": "Obst & Gemüse"},
+      {"amount": 8, "unit": "Stück", "name": "Panierte Fischfilets (TK)", "cat": "Tiefkühl"},
+      {"amount": 500, "unit": "g", "name": "Quark", "cat": "Kühlregal"},
+      {"amount": 150, "unit": "g", "name": "Joghurt", "cat": "Kühlregal"},
+      {"amount": 1, "unit": "Bund", "name": "Schnittlauch", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Stück", "name": "Zitrone", "cat": "Obst & Gemüse"},
+      {"amount": 4, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
+    ],
+    "steps": "1. Kartoffeln schälen, halbieren und in Salzwasser ca. 20 Minuten kochen.\n2. Quark und Joghurt glatt rühren. Schnittlauch fein schneiden und unterrühren, mit Salz, Pfeffer und etwas Zitronensaft abschmecken.\n3. Fisch nach Packungsangabe in Öl goldbraun braten oder im Ofen backen.\n4. Mit Kartoffeln, Quarkdip und Zitronenspalten servieren."
+  },
+  {
+    "name": "Frikadellen mit Kartoffeln und grünen Bohnen",
+    "tags": ["Hackfleisch", "Kartoffeln"],
+    "ingredients": [
+      {"amount": 1000, "unit": "g", "name": "Hackfleisch (gemischt)", "cat": "Fleisch & Fisch"},
+      {"amount": 2, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
+      {"amount": 100, "unit": "g", "name": "Semmelbrösel", "cat": "Vorrat"},
+      {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "EL", "name": "Senf", "cat": "Vorrat"},
+      {"amount": 1800, "unit": "g", "name": "Kartoffeln (festkochend)", "cat": "Obst & Gemüse"},
+      {"amount": 900, "unit": "g", "name": "Grüne Bohnen (TK)", "cat": "Tiefkühl"},
+      {"amount": 30, "unit": "g", "name": "Butter", "cat": "Kühlregal"},
+      {"amount": 4, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
+    ],
+    "steps": "1. Kartoffeln schälen und in Salzwasser ca. 20 Minuten kochen.\n2. Zwiebeln fein würfeln. Mit Hackfleisch, Eiern, Semmelbröseln, Senf, Salz und Pfeffer verkneten und ca. 14 Frikadellen formen.\n3. Frikadellen in Öl bei mittlerer Hitze von jeder Seite 6 bis 7 Minuten ganz durchbraten.\n4. Bohnen nach Packungsangabe kochen, abgießen und in Butter schwenken.\n5. Alles zusammen servieren."
+  },
+  {
+    "name": "Bratkartoffeln mit Speck und Ei",
+    "tags": ["Kartoffeln"],
+    "ingredients": [
+      {"amount": 2000, "unit": "g", "name": "Kartoffeln (festkochend)", "cat": "Obst & Gemüse"},
+      {"amount": 250, "unit": "g", "name": "Speckwürfel", "cat": "Fleisch & Fisch"},
+      {"amount": 3, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 10, "unit": "Stück", "name": "Eier", "cat": "Kühlregal"},
+      {"amount": 4, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
+    ],
+    "steps": "1. Kartoffeln mit Schale ca. 20 Minuten kochen, abkühlen lassen, pellen und in Scheiben schneiden. Das geht auch schon am Vortag.\n2. Speck in einer großen Pfanne auslassen und herausnehmen. Zwiebeln würfeln.\n3. Öl dazugeben und die Kartoffeln portionsweise knusprig braten, Zwiebeln gegen Ende mitbraten.\n4. Speck untermischen, mit Salz und Pfeffer würzen.\n5. Eier als Spiegeleier braten und dazu servieren."
+  },
+  {
+    "name": "Fufu mit roter Fleischsoße und Spinat",
+    "tags": ["Fufu", "Fleisch"],
+    "ingredients": [
+      {"amount": 750, "unit": "g", "name": "Fufu-Pulver", "cat": "Vorrat"},
+      {"amount": 1000, "unit": "g", "name": "Rindergulasch", "cat": "Fleisch & Fisch"},
+      {"amount": 3, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 3, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
+      {"amount": 1000, "unit": "g", "name": "Passierte Tomaten", "cat": "Vorrat"},
+      {"amount": 3, "unit": "EL", "name": "Tomatenmark", "cat": "Vorrat"},
+      {"amount": 1000, "unit": "g", "name": "Blattspinat (TK)", "cat": "Tiefkühl"},
+      {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": 5, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
+    ],
+    "steps": "1. Fleisch in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 300 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1,5 Stunden schmoren, bis das Fleisch weich ist. Mit Salz und Pfeffer abschmecken.\n3. Spinat auftauen lassen, in etwas Öl dünsten und salzen.\n4. Fufu nach Packungsangabe mit Wasser zu einem glatten, festen Teig rühren.\n5. Fufu zu Kugeln formen und mit Soße und Spinat servieren."
+  },
+  {
+    "name": "Fufu mit Fleisch und Erdnusssoße",
+    "tags": ["Fufu", "Fleisch"],
+    "ingredients": [
+      {"amount": 750, "unit": "g", "name": "Fufu-Pulver", "cat": "Vorrat"},
+      {"amount": 1000, "unit": "g", "name": "Rindergulasch", "cat": "Fleisch & Fisch"},
+      {"amount": 3, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 3, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
+      {"amount": 350, "unit": "g", "name": "Erdnussmus (ungesüßt)", "cat": "Vorrat"},
+      {"amount": 500, "unit": "g", "name": "Passierte Tomaten", "cat": "Vorrat"},
+      {"amount": 2, "unit": "EL", "name": "Tomatenmark", "cat": "Vorrat"},
+      {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
+    ],
+    "steps": "1. Fleisch in Öl kräftig anbraten. Zwiebeln und Knoblauch würfeln und mitbraten, Tomatenmark kurz mitrösten.\n2. Passierte Tomaten, 700 ml Wasser und Brühpulver dazugeben und zugedeckt ca. 1,5 Stunden schmoren, bis das Fleisch weich ist.\n3. Erdnussmus mit etwas heißer Soße glatt rühren, in den Topf geben und 10 Minuten leise köcheln lassen. Dabei oft umrühren, die Soße setzt leicht an.\n4. Mit Salz und Pfeffer abschmecken.\n5. Fufu nach Packungsangabe zubereiten, zu Kugeln formen und mit der Soße servieren."
+  },
+  {
+    "name": "Hawaii-Schnitzel mit Wedges und Paprika",
+    "tags": ["Fleisch", "Kartoffeln", "Ofengericht"],
+    "ingredients": [
+      {"amount": 8, "unit": "Stück", "name": "Schnitzel (natur)", "cat": "Fleisch & Fisch"},
+      {"amount": 1, "unit": "Dose", "name": "Ananas", "cat": "Vorrat"},
+      {"amount": 200, "unit": "g", "name": "Geriebener Käse", "cat": "Kühlregal"},
+      {"amount": 400, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
+      {"amount": 2, "unit": "EL", "name": "Currypulver", "cat": "Gewürze"},
+      {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": 2, "unit": "EL", "name": "Mehl", "cat": "Vorrat"},
+      {"amount": 1500, "unit": "g", "name": "Kartoffel-Wedges (TK)", "cat": "Tiefkühl"},
+      {"amount": 5, "unit": "Stück", "name": "Paprika", "cat": "Obst & Gemüse"},
+      {"amount": 3, "unit": "EL", "name": "Olivenöl", "cat": "Vorrat"},
+      {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"}
+    ],
+    "steps": "1. Backofen nach Packungsangabe der Wedges vorheizen (meist 200 °C) und die Wedges backen.\n2. Schnitzel salzen, pfeffern, in Öl von beiden Seiten kurz anbraten und in eine Auflaufform legen.\n3. Mehl und Currypulver im Bratfett anschwitzen. Sahne, 200 ml Wasser, etwas Ananassaft und Brühpulver einrühren und 5 Minuten köcheln lassen.\n4. Soße über die Schnitzel gießen, mit Ananas und Käse belegen und ca. 20 Minuten im Ofen überbacken, bis das Fleisch ganz durch ist.\n5. Paprika in Streifen schneiden, in Olivenöl ca. 10 Minuten weich dünsten und salzen. Alles zusammen servieren."
+  },
+  {
+    "name": "Roter Reis mit Hähnchenkeulen",
+    "tags": ["Reis", "Hähnchen", "Ofengericht"],
+    "ingredients": [
+      {"amount": 750, "unit": "g", "name": "Reis", "cat": "Vorrat"},
+      {"amount": 8, "unit": "Stück", "name": "Hähnchenkeulen", "cat": "Fleisch & Fisch"},
+      {"amount": 500, "unit": "g", "name": "Passierte Tomaten", "cat": "Vorrat"},
+      {"amount": 3, "unit": "EL", "name": "Tomatenmark", "cat": "Vorrat"},
+      {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "Stück", "name": "Paprika", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": 2, "unit": "TL", "name": "Paprikapulver", "cat": "Gewürze"},
+      {"amount": 5, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 500, "unit": "g", "name": "Joghurt", "cat": "Kühlregal"},
+      {"amount": 150, "unit": "g", "name": "Erdnüsse", "cat": "Vorrat"}
+    ],
+    "steps": "1. Backofen auf 200 °C Ober-/Unterhitze vorheizen. Keulen mit 2 EL Öl, Paprikapulver, Salz und Pfeffer einreiben und 45 bis 50 Minuten backen, bis der austretende Saft klar ist.\n2. Zwiebeln, Knoblauch und Paprika würfeln und in einem großen Topf im restlichen Öl anbraten. Tomatenmark kurz mitrösten.\n3. Reis dazugeben und 2 Minuten mitbraten. Passierte Tomaten, 1 l Wasser und Brühpulver einrühren.\n4. Zugedeckt bei kleiner Hitze ca. 20 Minuten garen, ab und zu umrühren und bei Bedarf Wasser nachgießen.\n5. Mit Keulen, Joghurt und gehackten Erdnüssen servieren."
+  },
+  {
+    "name": "Käse-Lauch-Suppe",
+    "tags": ["Suppe", "Hackfleisch"],
+    "ingredients": [
+      {"amount": 750, "unit": "g", "name": "Hackfleisch (gemischt)", "cat": "Fleisch & Fisch"},
+      {"amount": 4, "unit": "Stück", "name": "Lauch", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 400, "unit": "g", "name": "Schmelzkäse", "cat": "Kühlregal"},
+      {"amount": 200, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
+      {"amount": 3, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": 2, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 2, "unit": "Stück", "name": "Baguette oder Brot", "cat": "Brot & Backwaren"}
+    ],
+    "steps": "1. Zwiebeln würfeln, Lauch gründlich waschen und in Ringe schneiden.\n2. Hackfleisch in Öl krümelig und ganz durchbraten, Zwiebeln und Lauch 5 Minuten mitbraten.\n3. 1,5 l Wasser und Brühpulver dazugeben und 15 Minuten köcheln lassen.\n4. Schmelzkäse und Sahne einrühren, bis der Käse geschmolzen ist.\n5. Mit Salz und Pfeffer abschmecken und mit Baguette servieren."
   }
 ]

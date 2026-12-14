@@ -224,7 +224,7 @@ function ask(text, okLabel) {
 }
 
 /* Kategorien: ein Rezept kann mehrere haben ("tags" in rezepte.json) */
-var TAGS = ['Suppe', 'Nudeln', 'Reis', 'Kartoffeln', 'Hähnchen', 'Hackfleisch', 'Vegetarisch', 'Süßes', 'Schnell', 'Resteessen'];
+var TAGS = ['Suppe', 'Nudeln', 'Reis', 'Kartoffeln', 'Hähnchen', 'Hackfleisch', 'Fleisch', 'Fisch', 'Fufu', 'Ofengericht', 'Vegetarisch', 'Süßes', 'Schnell', 'Resteessen'];
 
 /* Auswahl eines Gerichts (Eltern und Kinder) */
 function pickRecipe(title, current, cb, kind) {
