@@ -326,3 +326,11 @@ label.filebtn{cursor:pointer}
 /* Rezept ändern oder bestätigen */
 .rz{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 #recform textarea{min-height:0}
+
+/* Tage ohne Kochen */
+.freirow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.freibtn{display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 12px 6px 6px;border:3px solid var(--line);border-radius:16px;background:var(--card);text-align:left;font-family:"Baloo 2";font-size:16px;line-height:1.1;overflow:hidden}
+.freibtn .pic{flex:none;width:48px;height:48px;border-radius:10px}
+.freicard{border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.freicard .pic{height:min(300px,40dvh)}
+.freicard b{display:block;padding:12px 16px;font-family:"Baloo 2";font-size:24px}

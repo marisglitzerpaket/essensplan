@@ -856,5 +856,17 @@
       {"amount": 1, "unit": "TL", "name": "Zucker", "cat": "Vorrat"}
     ],
     "steps": "1. Salat waschen, trocken schleudern und klein zupfen.\n2. Joghurt, Zitronensaft, Öl, Zucker, Salz und Pfeffer verrühren.\n3. Dressing erst kurz vor dem Essen darübergeben."
+  },
+  {
+    "name": "Essen gehen",
+    "kind": "Frei",
+    "ingredients": [],
+    "steps": ""
+  },
+  {
+    "name": "Nicht kochen",
+    "kind": "Frei",
+    "ingredients": [],
+    "steps": ""
   }
 ]

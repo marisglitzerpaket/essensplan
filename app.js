@@ -195,13 +195,18 @@ function load() {
 
 /* ---------- Ketten (Resteessen) ---------- */
 function enforceChains(plan) {
-  for (var i = 0; i < plan.length - 1; i++) { var r = rec(plan[i]); if (r && r.follow_up && S.byId[r.follow_up]) plan[i + 1] = r.follow_up; }
+  for (var i = 0; i < plan.length - 1; i++) { var r = rec(plan[i]), n = nextCook(plan, i); if (r && r.follow_up && S.byId[r.follow_up] && n < plan.length) plan[n] = r.follow_up; }
   return plan;
 }
-function lockedBy(plan, i) { var r = i > 0 ? rec(plan[i - 1]) : null; return r && r.follow_up && plan[i] === r.follow_up ? i - 1 : -1; }
+/* Tage ohne Kochen (kind "Frei": Essen gehen, Nicht kochen) werden bei Resteessen übersprungen */
+function isFrei(id) { var r = rec(id); return !!r && r.kind === 'Frei'; }
+function nextCook(plan, i) { do i++; while (i < plan.length && isFrei(plan[i])); return i; }
+function prevCook(plan, i) { do i--; while (i >= 0 && isFrei(plan[i])); return i; }
+function lockedBy(plan, i) { var v = prevCook(plan, i), r = v >= 0 ? rec(plan[v]) : null; return r && r.follow_up && plan[i] === r.follow_up ? v : -1; }
 /* Freiwilliges Folgeessen: wird nur auf einen leeren nächsten Tag gesetzt und lässt sich frei ändern */
-function softFrom(plan, i) { var r = i > 0 ? rec(plan[i - 1]) : null; return !!(r && r.follow_soft && plan[i] === r.follow_soft); }
+function softFrom(plan, i) { var r = rec(plan[prevCook(plan, i)]); return !!(r && r.follow_soft && plan[i] === r.follow_soft); }
 function pickDay(i, id) {
+  if (isFrei(id)) return setFrei(i, id);
   var p = S.plan.slice(), r = rec(id), soft = r && rec(r.follow_soft); p[i] = id;
   var add = soft && i + 1 < p.length && !p[i + 1] && p.indexOf(soft.id) < 0; if (add) p[i + 1] = soft.id;
   if (!id) setSalad(i, null);
@@ -210,8 +215,42 @@ function pickDay(i, id) {
 }
 function blocks(plan) {
   var out = [], i = 0;
-  while (i < plan.length) { var b = [plan[i]]; var j = i; while (j + 1 < plan.length && lockedBy(plan, j + 1) === j) { j++; b.push(plan[j]); } out.push(b); i = j + 1; }
+  while (i < plan.length) { var j = i, n; while ((n = nextCook(plan, j)) < plan.length && lockedBy(plan, n) === j) j = n; out.push(plan.slice(i, j + 1)); i = j + 1; }
   return out;
+}
+/* Tag ohne Kochen: Geplantes rückt nach hinten bis zum nächsten leeren Tag, sonst wird die Woche einen Tag länger */
+function setFrei(i, id) {
+  var order = S.plan.map(function (x, d) { return d; }), name = 'Tag ' + (i + 1) + ': ' + rec(id).name, msg = name;
+  if (!S.plan[i] || isFrei(S.plan[i])) order[i] = -1;
+  else {
+    var e = S.plan.indexOf(null, i);
+    if (e < 0 && order.length >= 14) return toast('Kein Platz mehr: Alle 14 Tage sind verplant.');
+    if (e >= 0) order.splice(e, 1);
+    order.splice(i, 0, -1);
+    msg = name + '. ' + (e < 0 ? 'Der Rest rückt nach hinten, die Woche hat jetzt ' + order.length + ' Tage.' : 'Der Rest rückt nach hinten.');
+  }
+  reorder(order, i, id, msg);
+}
+/* Doch kochen: der freie Tag fällt weg, alles rückt wieder auf */
+function dropFrei(i) {
+  var order = S.plan.map(function (x, d) { return d; }); order.splice(i, 1); order.push(-1);
+  reorder(order, -1, null, 'Tag ' + (i + 1) + ': wieder zum Kochen');
+}
+/* order[neuer Tag] = alter Tag oder -1 (leer); Salat, Nachtisch und Vorschläge wandern mit */
+function reorder(order, at, id, msg) {
+  var before = { plan: S.plan.slice(), des: desserts(), sal: salads(), props: S.proposals };
+  function list(l) { return order.map(function (f) { return f < 0 ? null : l[f] || null; }); }
+  function map(m) { var o = {}; order.forEach(function (f, to) { if (f >= 0 && m[f]) o[to] = m[f]; }); return o; }
+  function apply(plan, des, sal, props) {
+    ls.set('desserts', des); ls.set('salate', sal); S.choice = null; S.proposals = props;
+    if (props.length) api.saveProposals(props).catch(fail);
+    if (plan.length === S.settings.days) return savePlan(plan);
+    S.settings.days = plan.length;
+    api.saveSettings({ days: plan.length }).then(function () { return savePlan(plan); }).catch(fail);
+  }
+  var plan = list(S.plan); if (at >= 0) plan[at] = id;
+  apply(plan, map(before.des), map(before.sal), before.props.map(function (p) { return Object.assign({}, p, { days: list(p.days || []) }); }));
+  toastUndo(msg, function () { apply(before.plan, before.des, before.sal, before.props); });
 }
 function moveBlock(plan, dayIndex, dir) {
   var bl = blocks(plan), pos = 0, bi = -1;
@@ -302,7 +341,12 @@ function bindFoto(again) {
 }
 
 /* ---------- Bausteine ---------- */
+var FREI_BILD = {
+  'Essen gehen': '<path d="M26 58h68v38H26z" fill="#fff"/><path d="M56 68h14v28H56z" fill="#d9467f"/><circle cx="67" cy="83" r="1.6" fill="#fff"/><path d="M33 68h16v14H33zM77 68h11v14H77z" fill="#a9d6ff"/><path d="M28 34h64l8 20H20z" fill="#ff9dbb"/><path d="M41 34h13l-2 20H36zM66 34h13l5 20H68z" fill="#fff"/><path d="M20 54h16a8 8 0 0 1-16 0zM52 54h16a8 8 0 0 1-16 0zM84 54h16a8 8 0 0 1-16 0z" fill="#ff9dbb"/><path d="M36 54h16a8 8 0 0 1-16 0zM68 54h16a8 8 0 0 1-16 0z" fill="#fff"/><path d="M20 96h80" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/>',
+  'Nicht kochen': '<path d="M30 62h60v22a12 12 0 0 1-12 12H42a12 12 0 0 1-12-12z" fill="#fff"/><path d="M30 70h-8M90 70h8" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M26 60h68" stroke="#d9467f" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="54" r="4" fill="#d9467f"/><path d="M45 76q4 4 8 0M67 76q4 4 8 0" fill="none" stroke="#3b2a40" stroke-width="2.4" stroke-linecap="round"/><path d="M57 85q3 2 6 0" fill="none" stroke="#3b2a40" stroke-width="2" stroke-linecap="round"/><path d="M72 36h9l-9 10h9M87 20h11L87 32h11" fill="none" stroke="#8a6fc0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
+};
 function picHtml(r, withCredit) {
+  if (r && r.kind === 'Frei') return '<div class="pic"><div class="ph" style="background:' + (r.name === 'Essen gehen' ? '#fff1bf' : '#e9ddff') + '"><svg viewBox="0 0 120 120" aria-hidden="true">' + (FREI_BILD[r.name] || '') + '</svg></div></div>';
   var src = fotoOf(r);
   if (src) {
     return '<div class="pic"><img src="' + esc(src) + '" alt="" loading="lazy">' + (withCredit && r.image_credit ? '<span class="credit">' + esc(r.image_credit) + '</span>' : '') + '</div>';
@@ -347,6 +391,12 @@ function ask(text, okLabel) {
 /* Kategorien: ein Rezept kann mehrere haben ("tags" in rezepte.json) */
 var TAGS = ['Suppe', 'Nudeln', 'Reis', 'Kartoffeln', 'Hähnchen', 'Hackfleisch', 'Fleisch', 'Fisch', 'Fufu', 'Ofengericht', 'Vegetarisch', 'Süßes', 'Salat', 'Schnell', 'Resteessen'];
 
+/* Knöpfe für Tage ohne Kochen */
+function freiBtns(current) {
+  var l = S.recipes.filter(function (r) { return r.kind === 'Frei' && r.id !== current; });
+  return l.length ? '<div class="freirow">' + l.map(function (r) { return '<button class="freibtn" type="button" data-id="' + esc(r.id) + '">' + picHtml(r) + '<b>' + esc(r.name) + '</b></button>'; }).join('') + '</div>' : '';
+}
+
 /* Auswahl eines Gerichts (Eltern und Kinder) */
 function pickRecipe(title, current, cb, kind) {
   var q = '', on = [];
@@ -374,7 +424,7 @@ function pickRecipe(title, current, cb, kind) {
       return '<button type="button" class="tile' + (r.id === current ? ' sel' : '') + '" data-id="' + esc(r.id) + '">' + picHtml(r) + '<b>' + esc(r.name) + '</b>' + (fu ? '<small>Am Tag danach: ' + esc(fu.name) + '</small>' : '<small></small>') + '</button>';
     }).join('') || '<p class="empty">Kein Gericht gefunden.</p>';
   }
-  openSheet('<h2>' + esc(title) + '</h2><input class="search" type="search" placeholder="Suchen …" aria-label="Gericht suchen"><div class="chips" id="pchips">' + chips() + '</div><div class="tiles" id="pgrid">' + grid() + '</div>' +
+  openSheet('<h2>' + esc(title) + '</h2><input class="search" type="search" placeholder="Suchen …" aria-label="Gericht suchen">' + (kind || S.who !== 'eltern' ? '' : freiBtns(current)) + '<div class="chips" id="pchips">' + chips() + '</div><div class="tiles" id="pgrid">' + grid() + '</div>' +
     '<div class="bar">' + (current ? '<button class="btn ghost left" type="button" data-a="none">' + (kind ? 'Kein ' + kind : 'Tag leeren') + '</button>' : '') + '<button class="btn" type="button" data-a="close">Abbrechen</button></div>');
   var sheet = $('#sheet');
   sheet.querySelector('.search').oninput = function (e) { q = e.target.value.trim().toLowerCase(); redraw(); };
@@ -473,6 +523,7 @@ function salDot(sa) {
 /* Große Karte: Antippen dreht um */
 function openDay(i, back) {
   var r = rec(S.plan[i]); if (!r) return;
+  if (isFrei(r.id)) return openFrei(i);
   var st = S.settings, lock = lockedBy(S.plan, i), de = dessertOf(i), sa = saladOf(i);
   var html = '<div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span><span class="date">' + esc(dayLabel(st.start_date, i)) + '</span>' +
     (lock >= 0 ? '<span class="chain">Reste von Tag ' + (lock + 1) + '</span>' : '') + '</div>' +
@@ -480,7 +531,7 @@ function openDay(i, back) {
     '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + '<span class="wpic">' + picHtml(r, true) + desDot(de) + salDot(sa) + '</span><div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
     '<div class="face back">' + backHtml(r) + '</div></div></div>' +
     '<div class="desrow"><button class="btn sm eaten" type="button" data-a="eaten">✓ Bereits gegessen</button>' + (sa ? '<button class="btn sm" type="button" data-a="salshow">' + esc(sa.name) + '</button><button class="btn ghost sm" type="button" data-a="salpick">Salat ändern</button>' : '<button class="btn ghost sm" type="button" data-a="salpick">+ Salat dazu</button>') + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') +
-    fotoBtns(r) + '</div><div class="bar">';
+    '<button class="btn ghost sm" type="button" data-a="frei">Nicht kochen</button>' + fotoBtns(r) + '</div><div class="bar">';
   if (lock >= 0) html += '<span class="note left">Wird automatisch mit Tag ' + (lock + 1) + ' geplant.</span>';
   else html += '<button class="btn sm left" type="button" data-a="pick">Anderes Gericht</button>' +
     '<button class="btn sm" type="button" data-a="up" aria-label="Einen Tag früher"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
@@ -497,9 +548,38 @@ function openDay(i, back) {
     if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { pickDay(i, id); });
     else if (a === 'despick') pickRecipe('Nachtisch für Tag ' + (i + 1), de ? de.id : null, function (id) { setDessert(i, id); }, 'Nachtisch');
     else if (a === 'salpick') pickRecipe('Salat für Tag ' + (i + 1), sa ? sa.id : null, function (id) { setSalad(i, id); render(); }, 'Salat');
+    else if (a === 'frei') askFrei(i);
     else if (a === 'eaten') markEaten(i);
     else if (a === 'desshow') openDessert(i, dessertOf);
     else if (a === 'salshow') openDessert(i, saladOf);
+    else if (a === 'up' || a === 'down') moveDay(i, a === 'up' ? -1 : 1);
+  };
+}
+
+/* Heute nicht kochen: Essen gehen oder einfach frei */
+function askFrei(i) {
+  openSheet('<h2>Tag ' + (i + 1) + ': nicht kochen</h2><p class="note">„' + esc(rec(S.plan[i]).name) + '“ rückt einen Tag nach hinten, es geht nichts verloren.</p>' + freiBtns() + '<div class="bar"><button class="btn" type="button" data-a="close">Abbrechen</button></div>');
+  $('#sheet').onclick = function (e) {
+    var b = e.target.closest('[data-id],[data-a]'); if (!b) return;
+    $('#sheet').onclick = null; closeSheet();
+    if (b.dataset.id) setFrei(i, b.dataset.id); else openDay(i);
+  };
+}
+/* Große Karte für einen Tag ohne Kochen */
+function openFrei(i) {
+  var r = rec(S.plan[i]);
+  openSheet('<div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span><span class="date">' + esc(dayLabel(S.settings.start_date, i)) + '</span></div>' +
+    '<div class="freicard">' + picHtml(r) + '<b>' + esc(r.name) + '</b></div>' +
+    '<div class="desrow"><button class="btn sm eaten" type="button" data-a="eaten">✓ Tag ist vorbei</button><button class="btn sm" type="button" data-a="doch">Doch kochen</button></div><div class="bar">' +
+    '<button class="btn sm left" type="button" data-a="pick">Ändern</button>' +
+    '<button class="btn sm" type="button" data-a="up" aria-label="Einen Tag früher"' + (i === 0 ? ' disabled' : '') + '>▲</button><button class="btn sm" type="button" data-a="down" aria-label="Einen Tag später">▼</button>' +
+    '<button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
+  $('#sheet').onclick = function (e) {
+    var b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+    var a = b.dataset.a; $('#sheet').onclick = null; closeSheet();
+    if (a === 'eaten') markEaten(i);
+    else if (a === 'doch') dropFrei(i);
+    else if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', r.id, function (id) { pickDay(i, id); });
     else if (a === 'up' || a === 'down') moveDay(i, a === 'up' ? -1 : 1);
   };
 }
@@ -522,10 +602,10 @@ function savePlan(plan) {
 
 /* Bereits gegessen: Karte weg, alles rückt auf, hinten wird ein Tag frei */
 function markEaten(i) {
-  var from = i; while (lockedBy(S.plan, from) >= 0) from--; // Reste gibt es nur, wenn das Gericht davor auch gegessen ist
+  var from = i, lk; while ((lk = lockedBy(S.plan, from)) >= 0) from = lk; // Reste gibt es nur, wenn das Gericht davor auch gegessen ist
   var n = i - from + 1, gone = [], oldKey = checkKey(), oldStart = S.settings.start_date;
   for (var k = from; k <= i; k++) gone.push(k);
-  var names = gone.map(function (g) { return rec(S.plan[g]).name; });
+  var names = gone.filter(function (g) { return !isFrei(S.plan[g]); }).map(function (g) { return rec(S.plan[g]).name; });
   var before = { plan: S.plan.slice(), des: desserts(), sal: salads(), checked: ls.get(oldKey, {}), props: S.proposals };
 
   // Verbrauchte Mengen von den Haken abziehen, sonst gilt Gegessenes beim nächsten Mal noch als gekauft
@@ -550,7 +630,7 @@ function markEaten(i) {
     if (props.length) api.saveProposals(props).catch(fail);
   }
   apply(shift(S.plan), shiftMap(before.des), shiftMap(before.sal), ch, start, before.props.map(function (p) { return Object.assign({}, p, { days: shift(p.days || []) }); }));
-  toastUndo(names.join(' und ') + ': gegessen!', function () { apply(before.plan, before.des, before.sal, before.checked, oldStart, before.props); });
+  toastUndo(names.length ? names.join(' und ') + ': gegessen!' : 'Tag abgeschlossen, alles rückt auf', function () { apply(before.plan, before.des, before.sal, before.checked, oldStart, before.props); });
 }
 
 /* Einkaufsliste (only: optional, welche Tage zählen) */
@@ -771,7 +851,7 @@ function proposalRows() {
   return S.plan.map(function (cur, i) {
     var picks = {};
     props.forEach(function (p) { var id = (p.days || [])[i] || null; if (id && !S.byId[id]) id = null; (picks[id || ''] = picks[id || ''] || []).push(p.kid); });
-    var keys = Object.keys(picks), agree = keys.length === 1 && keys[0] !== '';
+    var keys = Object.keys(picks), agree = keys.length === 1 && keys[0] !== '' && !isFrei(cur);
     return { i: i, cur: cur, picks: picks, agree: agree, same: agree && keys[0] === (cur || '') };
   });
 }
@@ -846,7 +926,7 @@ function renderKid() {
   else html += '<p class="note" style="font-size:18px;margin:4px 0 18px">Das gibt es diese Woche zu essen:</p>';
   html += '<div class="days">';
   plan.forEach(function (id, i) {
-    var r = rec(id), lock = lockedBy(plan, i) >= 0;
+    var r = rec(id), lock = lockedBy(plan, i) >= 0 || isFrei(id);
     html += '<div class="day"><div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span></div>';
     if (r) html += '<button type="button" class="kcard' + (lock ? ' lock' : '') + '"' + (S.planning && !lock ? ' data-kpick="' + i + '"' : ' tabindex="-1"') + '>' + picHtml(r) + '<b>' + esc(r.name) + '</b></button>';
     else html += S.planning ? '<button class="slot kslot" type="button" data-kpick="' + i + '">+ Essen aussuchen</button>' : '<div class="slot kslot">Noch offen</div>';
