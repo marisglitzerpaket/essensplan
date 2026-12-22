@@ -603,7 +603,8 @@
     "steps": "1. Backofen auf 180 °C Umluft vorheizen. Unterkeulen mit Öl, Paprikapulver, Salz und Pfeffer einreiben und auf ein Blech legen.\n2. Kartoffeln schälen, in sehr dünne Scheiben hobeln und in eine Auflaufform schichten.\n3. Sahne, Milch, gepressten Knoblauch, Salz, Pfeffer und Muskat verrühren und darübergießen. Käse darüberstreuen.\n4. Gratin und Keulen zusammen ca. 45 bis 50 Minuten backen, bis die Kartoffeln weich sind und der Fleischsaft klar ist.\n5. Brokkoli in Röschen teilen und mit wenig Salzwasser 6 bis 8 Minuten dünsten. Alles zusammen servieren."
   },
   {
-    "name": "Kartoffelgratin mit Fleisch, Möhrensalat und Brokkoli",
+    "name": "Kartoffelgratin mit Fleisch und Brokkoli",
+    "was": "Kartoffelgratin mit Fleisch, Möhrensalat und Brokkoli",
     "tags": ["Kartoffeln", "Fleisch", "Ofengericht"],
     "ingredients": [
       {"amount": 1300, "unit": "g", "name": "Kartoffeln (festkochend)", "cat": "Obst & Gemüse"},
@@ -614,14 +615,10 @@
       {"amount": null, "unit": "", "name": "Muskat", "cat": "Gewürze"},
       {"amount": 6, "unit": "Stück", "name": "Schweinesteaks (Rücken)", "cat": "Fleisch & Fisch"},
       {"amount": 1, "unit": "TL", "name": "Paprikapulver", "cat": "Gewürze"},
-      {"amount": 600, "unit": "g", "name": "Möhren", "cat": "Obst & Gemüse"},
-      {"amount": 1, "unit": "Stück", "name": "Äpfel", "cat": "Obst & Gemüse"},
-      {"amount": 1, "unit": "Stück", "name": "Zitrone", "cat": "Obst & Gemüse"},
-      {"amount": 1, "unit": "EL", "name": "Zucker", "cat": "Vorrat"},
-      {"amount": 5, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
-      {"amount": 600, "unit": "g", "name": "Brokkoli", "cat": "Obst & Gemüse"}
+      {"amount": 2, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 800, "unit": "g", "name": "Brokkoli", "cat": "Obst & Gemüse"}
     ],
-    "steps": "1. Backofen auf 180 °C Umluft vorheizen. Kartoffeln schälen, in sehr dünne Scheiben hobeln und in eine Auflaufform schichten.\n2. Sahne, Milch, gepressten Knoblauch, Salz, Pfeffer und Muskat verrühren und darübergießen. Käse darüberstreuen und ca. 45 bis 50 Minuten backen, bis die Kartoffeln weich sind.\n3. Möhren und Apfel raspeln. Mit Zitronensaft, 3 EL Öl, Zucker und etwas Salz mischen und ziehen lassen.\n4. Etwa 15 Minuten vor Ende der Backzeit die Steaks mit Salz, Pfeffer und Paprikapulver würzen und im restlichen Öl von jeder Seite 3 bis 4 Minuten braten, bis sie ganz durch sind.\n5. Brokkoli in Röschen teilen und mit wenig Salzwasser 6 bis 8 Minuten dünsten. Alles zusammen servieren."
+    "steps": "1. Backofen auf 180 °C Umluft vorheizen. Kartoffeln schälen, in sehr dünne Scheiben hobeln und in eine Auflaufform schichten.\n2. Sahne, Milch, gepressten Knoblauch, Salz, Pfeffer und Muskat verrühren und darübergießen. Käse darüberstreuen und ca. 45 bis 50 Minuten backen, bis die Kartoffeln weich sind.\n3. Etwa 15 Minuten vor Ende der Backzeit die Steaks mit Salz, Pfeffer und Paprikapulver würzen und in Öl von jeder Seite 3 bis 4 Minuten braten, bis sie ganz durch sind.\n4. Brokkoli in Röschen teilen und mit wenig Salzwasser 6 bis 8 Minuten dünsten. Alles zusammen servieren."
   },
   {
     "name": "Hähnchenkeulen in Blumenkohlsoße mit Kartoffeln",
@@ -808,5 +805,53 @@
       {"amount": 600, "unit": "g", "name": "Obst (z. B. Beeren, Bananen, Äpfel)", "cat": "Obst & Gemüse"}
     ],
     "steps": "1. Quark, Milch, Zucker und Vanillezucker cremig rühren.\n2. Obst waschen, putzen und in kleine Stücke schneiden.\n3. Obst unter den Quark heben oder darauf verteilen und servieren."
+  },
+  {
+    "name": "Möhrensalat",
+    "kind": "Salat",
+    "ingredients": [
+      {"amount": 800, "unit": "g", "name": "Möhren", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "Stück", "name": "Äpfel", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Stück", "name": "Zitrone", "cat": "Obst & Gemüse"},
+      {"amount": 3, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 1, "unit": "EL", "name": "Zucker", "cat": "Vorrat"}
+    ],
+    "steps": "1. Möhren und Äpfel raspeln.\n2. Mit Zitronensaft, Öl, Zucker und etwas Salz mischen.\n3. Mindestens 10 Minuten ziehen lassen und nochmal abschmecken."
+  },
+  {
+    "name": "Gurkensalat",
+    "kind": "Salat",
+    "ingredients": [
+      {"amount": 2, "unit": "Stück", "name": "Gurke", "cat": "Obst & Gemüse"},
+      {"amount": 200, "unit": "g", "name": "Joghurt", "cat": "Kühlregal"},
+      {"amount": 1, "unit": "Stück", "name": "Zitrone", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Bund", "name": "Dill", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "TL", "name": "Zucker", "cat": "Vorrat"}
+    ],
+    "steps": "1. Gurken waschen, in dünne Scheiben hobeln und mit etwas Salz mischen. 10 Minuten stehen lassen und das Wasser abgießen.\n2. Joghurt mit Zitronensaft, Zucker und Pfeffer verrühren. Dill fein schneiden und unterrühren.\n3. Gurken mit dem Dressing mischen und gleich servieren."
+  },
+  {
+    "name": "Tomatensalat",
+    "kind": "Salat",
+    "ingredients": [
+      {"amount": 1000, "unit": "g", "name": "Tomaten", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 3, "unit": "EL", "name": "Olivenöl", "cat": "Vorrat"},
+      {"amount": 2, "unit": "EL", "name": "Essig", "cat": "Vorrat"},
+      {"amount": 1, "unit": "TL", "name": "Zucker", "cat": "Vorrat"}
+    ],
+    "steps": "1. Tomaten in Stücke schneiden, Zwiebel sehr fein würfeln.\n2. Olivenöl, Essig, Zucker, Salz und Pfeffer verrühren.\n3. Alles mischen und 10 Minuten ziehen lassen."
+  },
+  {
+    "name": "Grüner Salat",
+    "kind": "Salat",
+    "ingredients": [
+      {"amount": 1, "unit": "Kopf", "name": "Eisbergsalat", "cat": "Obst & Gemüse"},
+      {"amount": 150, "unit": "g", "name": "Joghurt", "cat": "Kühlregal"},
+      {"amount": 1, "unit": "Stück", "name": "Zitrone", "cat": "Obst & Gemüse"},
+      {"amount": 2, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 1, "unit": "TL", "name": "Zucker", "cat": "Vorrat"}
+    ],
+    "steps": "1. Salat waschen, trocken schleudern und klein zupfen.\n2. Joghurt, Zitronensaft, Öl, Zucker, Salz und Pfeffer verrühren.\n3. Dressing erst kurz vor dem Essen darübergeben."
   }
 ]

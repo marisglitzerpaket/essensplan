@@ -128,6 +128,7 @@ if (LIVE) {
     return fetch('rezepte.json').then(function (r) { if (!r.ok) throw new Error('rezepte.json'); return r.json(); }).then(function (list) {
       var by = {}; D.recipes.forEach(function (r) { by[r.base || r.name] = r; }); // base: Name in rezepte.json, falls umbenannt
       list.forEach(function (r) {
+        if (!by[r.name] && r.was && by[r.was]) { by[r.name] = by[r.was]; delete by[r.was]; if (by[r.name].own) by[r.name].base = r.name; } // was: früherer Name, falls hier umbenannt
         if (!by[r.name]) { by[r.name] = { id: 'r-' + r.name, name: r.name, image_path: null }; D.recipes.push(by[r.name]); }
         if (!by[r.name].own) { by[r.name].name = r.name; by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || ''; }
         by[r.name].kind = r.kind || ''; by[r.name].tags = r.tags || [];
@@ -203,6 +204,7 @@ function softFrom(plan, i) { var r = i > 0 ? rec(plan[i - 1]) : null; return !!(
 function pickDay(i, id) {
   var p = S.plan.slice(), r = rec(id), soft = r && rec(r.follow_soft); p[i] = id;
   var add = soft && i + 1 < p.length && !p[i + 1] && p.indexOf(soft.id) < 0; if (add) p[i + 1] = soft.id;
+  if (!id) setSalad(i, null);
   savePlan(p);
   if (add) toastUndo('Tag ' + (i + 2) + ': ' + soft.name + ' aus den restlichen Kartoffeln', function () { p = S.plan.slice(); if (p[i + 1] === soft.id) p[i + 1] = null; savePlan(p); });
 }
@@ -217,6 +219,16 @@ function moveBlock(plan, dayIndex, dir) {
   var to = bi + dir; if (bi < 0 || to < 0 || to >= bl.length) return plan;
   var t = bl[bi]; bl[bi] = bl[to]; bl[to] = t;
   return enforceChains([].concat.apply([], bl));
+}
+
+// Tag verschieben: der Salat gehört zum Gericht und wandert mit
+function moveDay(i, dir) {
+  var pos = 0, bl = blocks(S.plan).map(function (b) { return b.map(function () { return pos++; }); }), bi = -1, old = salads(), neu = {};
+  bl.forEach(function (b, k) { if (b.indexOf(i) >= 0) bi = k; });
+  if (bi < 0 || !bl[bi + dir]) return;
+  var plan = moveBlock(S.plan.slice(), i, dir), t = bl[bi]; bl[bi] = bl[bi + dir]; bl[bi + dir] = t;
+  [].concat.apply([], bl).forEach(function (from, to) { if (old[from]) neu[to] = old[from]; });
+  ls.set('salate', neu); savePlan(plan);
 }
 
 /* ---------- Mitesser: Rezepte gelten für 2 Erwachsene und 4 Kinder, ein Kind isst etwa 0,6 Portionen ---------- */
@@ -363,7 +375,7 @@ function pickRecipe(title, current, cb, kind) {
     }).join('') || '<p class="empty">Kein Gericht gefunden.</p>';
   }
   openSheet('<h2>' + esc(title) + '</h2><input class="search" type="search" placeholder="Suchen …" aria-label="Gericht suchen"><div class="chips" id="pchips">' + chips() + '</div><div class="tiles" id="pgrid">' + grid() + '</div>' +
-    '<div class="bar">' + (current ? '<button class="btn ghost left" type="button" data-a="none">' + (kind ? 'Kein Nachtisch' : 'Tag leeren') + '</button>' : '') + '<button class="btn" type="button" data-a="close">Abbrechen</button></div>');
+    '<div class="bar">' + (current ? '<button class="btn ghost left" type="button" data-a="none">' + (kind ? 'Kein ' + kind : 'Tag leeren') + '</button>' : '') + '<button class="btn" type="button" data-a="close">Abbrechen</button></div>');
   var sheet = $('#sheet');
   sheet.querySelector('.search').oninput = function (e) { q = e.target.value.trim().toLowerCase(); redraw(); };
   sheet.onclick = function (e) {
@@ -439,8 +451,8 @@ function renderWeek() {
     '<button class="btn sm" type="button" data-act="newweek">Neue Woche</button></div><div class="wgrid">';
   S.plan.forEach(function (id, i) {
     var r = rec(id), lock = lockedBy(S.plan, i);
-    var de = dessertOf(i), tag = '<span class="wtag">Tag ' + (i + 1) + '</span>' + (lock >= 0 || softFrom(S.plan, i) ? '<span class="wrest">Reste</span>' : '');
-    if (r) html += '<button type="button" class="wtile" data-open="' + i + '">' + '<span class="wpic">' + picHtml(r) + desDot(de) + '</span>' + tag + '<b>' + esc(r.name) + '</b></button>';
+    var de = dessertOf(i), sa = saladOf(i), tag = '<span class="wtag">Tag ' + (i + 1) + '</span>' + (lock >= 0 || softFrom(S.plan, i) ? '<span class="wrest">Reste</span>' : '');
+    if (r) html += '<button type="button" class="wtile" data-open="' + i + '">' + '<span class="wpic">' + picHtml(r) + desDot(de) + salDot(sa) + '</span>' + tag + '<b>' + esc(r.name) + '</b></button>';
     else html += '<button type="button" class="wtile empty" data-act="pick" data-i="' + i + '"><span class="wplus">+</span>' + tag + '<b>Gericht wählen</b></button>';
   });
   var g = guests();
@@ -452,16 +464,22 @@ function desDot(de) {
   return '<span class="desdot" title="' + esc(de.name) + '">' + (src ? '<img src="' + esc(src) + '" alt="Nachtisch: ' + esc(de.name) + '">' : '<svg viewBox="0 0 40 40" role="img" aria-label="Nachtisch: ' + esc(de.name) + '"><path d="M8 20h24l-3 9a4 4 0 0 1-4 3H15a4 4 0 0 1-4-3z" fill="#a9d6ff"/><path d="M8 20a6 6 0 0 1 5-8 8 8 0 0 1 14 0 6 6 0 0 1 5 8z" fill="#fff1bf"/><circle cx="20" cy="8" r="3.4" fill="#d9467f"/><path d="M15 16l2 1M23 15l2 1M19 18l2-1" stroke="#8a5a3c" stroke-width="2" stroke-linecap="round"/></svg>') + '</span>';
 }
 
+/* Links im Bild: Salat als Beilage */
+function salDot(sa) {
+  if (!sa) return ''; var src = fotoOf(sa), label = 'Salat: ' + esc(sa.name);
+  return '<span class="desdot saldot" title="' + esc(sa.name) + '">' + (src ? '<img src="' + esc(src) + '" alt="' + label + '">' : '<svg viewBox="0 0 40 40" role="img" aria-label="' + label + '"><path d="M7 21c-2-6 3-10 7-8 1-6 10-7 12-1 5-2 9 3 7 9z" fill="#8fd08a"/><path d="M14 13c1 3 2 5 2 8M26 12c-1 3-2 6-2 9" fill="none" stroke="#5fae5c" stroke-width="1.6" stroke-linecap="round"/><circle cx="20" cy="17" r="3.6" fill="#ff8f7a"/><path d="M27 21l4-7 2.5 1.5-3 5.5z" fill="#ffab4a"/><path d="M5 20h30a15 13 0 0 1-9 13H14A15 13 0 0 1 5 20z" fill="#ffd9e6"/></svg>') + '</span>';
+}
+
 /* Große Karte: Antippen dreht um */
 function openDay(i, back) {
   var r = rec(S.plan[i]); if (!r) return;
-  var st = S.settings, lock = lockedBy(S.plan, i), de = dessertOf(i);
+  var st = S.settings, lock = lockedBy(S.plan, i), de = dessertOf(i), sa = saladOf(i);
   var html = '<div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span><span class="date">' + esc(dayLabel(st.start_date, i)) + '</span>' +
     (lock >= 0 ? '<span class="chain">Reste von Tag ' + (lock + 1) + '</span>' : '') + '</div>' +
     '<div class="card big' + (back ? ' flipped' : '') + '" data-bigflip><div class="inner">' +
-    '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + '<span class="wpic">' + picHtml(r, true) + desDot(de) + '</span><div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
+    '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + '<span class="wpic">' + picHtml(r, true) + desDot(de) + salDot(sa) + '</span><div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
     '<div class="face back">' + backHtml(r) + '</div></div></div>' +
-    '<div class="desrow"><button class="btn sm eaten" type="button" data-a="eaten">✓ Bereits gegessen</button>' + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') +
+    '<div class="desrow"><button class="btn sm eaten" type="button" data-a="eaten">✓ Bereits gegessen</button>' + (sa ? '<button class="btn sm" type="button" data-a="salshow">' + esc(sa.name) + '</button><button class="btn ghost sm" type="button" data-a="salpick">Salat ändern</button>' : '<button class="btn ghost sm" type="button" data-a="salpick">+ Salat dazu</button>') + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') +
     fotoBtns(r) + '</div><div class="bar">';
   if (lock >= 0) html += '<span class="note left">Wird automatisch mit Tag ' + (lock + 1) + ' geplant.</span>';
   else html += '<button class="btn sm left" type="button" data-a="pick">Anderes Gericht</button>' +
@@ -478,18 +496,21 @@ function openDay(i, back) {
     var a = b.dataset.a; $('#sheet').onclick = null; closeSheet();
     if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { pickDay(i, id); });
     else if (a === 'despick') pickRecipe('Nachtisch für Tag ' + (i + 1), de ? de.id : null, function (id) { setDessert(i, id); }, 'Nachtisch');
+    else if (a === 'salpick') pickRecipe('Salat für Tag ' + (i + 1), sa ? sa.id : null, function (id) { setSalad(i, id); render(); }, 'Salat');
     else if (a === 'eaten') markEaten(i);
-    else if (a === 'desshow') openDessert(i);
-    else if (a === 'up' || a === 'down') savePlan(moveBlock(S.plan.slice(), i, a === 'up' ? -1 : 1));
+    else if (a === 'desshow') openDessert(i, dessertOf);
+    else if (a === 'salshow') openDessert(i, saladOf);
+    else if (a === 'up' || a === 'down') moveDay(i, a === 'up' ? -1 : 1);
   };
 }
 
-function openDessert(i) {
-  var de = dessertOf(i); if (!de) return openDay(i);
+/* Nachtisch oder Salat ansehen (of: dessertOf oder saladOf) */
+function openDessert(i, of) {
+  var de = of(i); if (!de) return openDay(i);
   openSheet('<div class="desview">' + (fotoOf(de) ? '<div class="desfoto">' + picHtml(de) + '</div>' : '') + backHtml(de).replace('<p class="hint">Antippen zum Umdrehen.</p>', '') + '</div><div class="desrow">' + fotoBtns(de) + '</div><div class="bar"><button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
-  bindFoto(function () { openDessert(i); });
+  bindFoto(function () { openDessert(i, of); });
   $('#sheet').onclick = function (e) {
-    if (rzClick(e, de, function () { openDessert(i); })) return;
+    if (rzClick(e, de, function () { openDessert(i, of); })) return;
     if (e.target.closest('[data-a]')) { $('#sheet').onclick = null; closeSheet(); openDay(i); }
   };
 }
@@ -505,7 +526,7 @@ function markEaten(i) {
   var n = i - from + 1, gone = [], oldKey = checkKey(), oldStart = S.settings.start_date;
   for (var k = from; k <= i; k++) gone.push(k);
   var names = gone.map(function (g) { return rec(S.plan[g]).name; });
-  var before = { plan: S.plan.slice(), des: desserts(), checked: ls.get(oldKey, {}), props: S.proposals };
+  var before = { plan: S.plan.slice(), des: desserts(), sal: salads(), checked: ls.get(oldKey, {}), props: S.proposals };
 
   // Verbrauchte Mengen von den Haken abziehen, sonst gilt Gegessenes beim nächsten Mal noch als gekauft
   var left = {}, ch = JSON.parse(JSON.stringify(before.checked));
@@ -517,20 +538,19 @@ function markEaten(i) {
   });
 
   function shift(list) { var l = list.slice(); l.splice(from, n); for (var m = 0; m < n; m++) l.push(null); return l; }
-  var des = {};
-  Object.keys(before.des).forEach(function (d) { d = +d; if (d < from) des[d] = before.des[d]; else if (d > i) des[d - n] = before.des[d]; });
+  function shiftMap(m) { var o = {}; Object.keys(m).forEach(function (d) { d = +d; if (d < from) o[d] = m[d]; else if (d > i) o[d - n] = m[d]; }); return o; }
   // Tag 1 ist jetzt der nächste Tag, aber nie in der Vergangenheit und höchstens morgen
   var start = oldStart;
   if (oldStart) { var q = oldStart.split('-'), nd = new Date(+q[0], +q[1] - 1, +q[2] + n); start = dateStr(nd); if (start < todayStr()) start = todayStr(); if (start > todayStr(1)) start = oldStart > todayStr(1) ? oldStart : todayStr(1); }
 
-  function apply(plan, desMap, checked, date, props) {
-    ls.del(checkKey()); S.settings.start_date = date; ls.set(checkKey(), checked); ls.set('desserts', desMap);
+  function apply(plan, desMap, salMap, checked, date, props) {
+    ls.del(checkKey()); S.settings.start_date = date; ls.set(checkKey(), checked); ls.set('desserts', desMap); ls.set('salate', salMap);
     S.choice = null; S.proposals = props;
     savePlan(plan); api.saveSettings({ start_date: date }).catch(fail);
     if (props.length) api.saveProposals(props).catch(fail);
   }
-  apply(shift(S.plan), des, ch, start, before.props.map(function (p) { return Object.assign({}, p, { days: shift(p.days || []) }); }));
-  toastUndo(names.join(' und ') + ': gegessen!', function () { apply(before.plan, before.des, before.checked, oldStart, before.props); });
+  apply(shift(S.plan), shiftMap(before.des), shiftMap(before.sal), ch, start, before.props.map(function (p) { return Object.assign({}, p, { days: shift(p.days || []) }); }));
+  toastUndo(names.join(' und ') + ': gegessen!', function () { apply(before.plan, before.des, before.sal, before.checked, oldStart, before.props); });
 }
 
 /* Einkaufsliste (only: optional, welche Tage zählen) */
@@ -538,8 +558,8 @@ function shoppingList(only) {
   var map = {}, order = [];
   S.plan.forEach(function (id, i) {
     if (only && !only[i]) return;
-    var r = rec(id), de = dessertOf(i);
-    (r ? r.ingredients || [] : []).concat(de ? de.ingredients || [] : []).forEach(function (it) {
+    var r = rec(id), de = dessertOf(i), sa = saladOf(i);
+    (r ? r.ingredients || [] : []).concat(de ? de.ingredients || [] : [], sa ? sa.ingredients || [] : []).forEach(function (it) {
       if (it.cat === 'Reste' || !it.name) return;
       var unit = it.unit || '', amt = it.amount == null || it.amount === '' ? null : +it.amount;
       if (unit === 'kg') { unit = 'g'; amt = amt == null ? null : amt * 1000; }
@@ -563,6 +583,10 @@ function qtyText(x) {
 function desserts() { return ls.get('desserts', {}); }
 function dessertOf(i) { return rec(desserts()[i]); }
 function setDessert(i, id) { var d = desserts(); if (id) d[i] = id; else delete d[i]; ls.set('desserts', d); render(); }
+/* Salat als Beilage zu einem Tag: auch nur auf diesem Gerät */
+function salads() { return ls.get('salate', {}); }
+function saladOf(i) { return rec(salads()[i]); }
+function setSalad(i, id) { var s = salads(); if (id) s[i] = id; else delete s[i]; ls.set('salate', s); }
 var STAPLES = [['Brot', 'Brot & Backwaren'], ['Toast', 'Brot & Backwaren'], ['Brötchen', 'Brot & Backwaren'], ['Eier', 'Kühlregal'], ['Gouda', 'Kühlregal'], ['Butter', 'Kühlregal'], ['Hähnchenaufschnitt', 'Kühlregal'], ['Erdbeermarmelade', 'Vorrat'], ['Honig', 'Vorrat'], ['Nutella', 'Vorrat'], ['Obst', 'Obst & Gemüse'], ['Quetschies', 'Vorrat'], ['Kleine Brezeln', 'Vorrat'], ['Kekse', 'Vorrat']];
 function stapleHtml() {
   var st = ls.get('vorrat', {}), open = STAPLES.filter(function (x) { return !st[x[0]]; });
@@ -868,14 +892,14 @@ document.addEventListener('click', function (e) {
   var a = t.closest('[data-act]'); if (!a) return;
   var act = a.dataset.act, i = +a.dataset.i;
   if (act === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { pickDay(i, id); });
-  else if (act === 'up' || act === 'down') savePlan(moveBlock(S.plan.slice(), i, act === 'up' ? -1 : 1));
+  else if (act === 'up' || act === 'down') moveDay(i, act === 'up' ? -1 : 1);
   else if (act === 'days-' || act === 'days+') {
     var n = Math.max(1, Math.min(14, S.settings.days + (act === 'days+' ? 1 : -1))); if (n === S.settings.days) return;
     var p2 = S.plan.slice(0, n); while (p2.length < n) p2.push(null);
     S.settings.days = n; api.saveSettings({ days: n }).then(function () { return savePlan(p2); }).catch(fail);
   }
   else if (act === 'newweek') ask('Neue Woche starten? Der Plan wird geleert und heute ist Tag 1.', 'Neue Woche').then(function (ok) {
-    if (!ok) return; var ch = ls.get(checkKey(), {}); ls.set('extras', extras().filter(function (x) { return ch['extra|' + x.id] == null; })); ls.del(checkKey()); ls.del('vorrat'); ls.del('desserts');
+    if (!ok) return; var ch = ls.get(checkKey(), {}); ls.set('extras', extras().filter(function (x) { return ch['extra|' + x.id] == null; })); ls.del(checkKey()); ls.del('vorrat'); ls.del('desserts'); ls.del('salate');
     var p3 = S.plan.map(function () { return null; }); S.settings.start_date = todayStr();
     api.saveSettings({ start_date: S.settings.start_date }).then(function () { return savePlan(p3); }).catch(fail);
   });
