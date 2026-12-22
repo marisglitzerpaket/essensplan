@@ -127,14 +127,24 @@ if (LIVE) {
     // Neue und geänderte Rezepte übernehmen, der Wochenplan bleibt erhalten
     return fetch('rezepte.json').then(function (r) { if (!r.ok) throw new Error('rezepte.json'); return r.json(); }).then(function (list) {
       var by = {}; D.recipes.forEach(function (r) { by[r.base || r.name] = r; }); // base: Name in rezepte.json, falls umbenannt
+      var raus = {}; // Gemüse, das jetzt extra ist: an schon geplanten Tagen bleibt es dabei
+      function hat(x, n) { return !!x && (x.ingredients || []).some(function (it) { return it.name === n; }); }
       list.forEach(function (r) {
-        if (!by[r.name] && r.was && by[r.was]) { by[r.name] = by[r.was]; delete by[r.was]; if (by[r.name].own) by[r.name].base = r.name; } // was: früherer Name, falls hier umbenannt
+        [].concat(r.was || []).forEach(function (w) {
+          var neu = by[r.name]; if (!by[w] || (neu && neu.own)) return;
+          // Doppelt angelegt (alte App mit neuer Rezeptliste): den früheren Eintrag behalten, an ihm hängt das Foto
+          if (neu) { D.recipes = D.recipes.filter(function (x) { return x !== neu; }); D.plan = D.plan.map(function (id) { return id === neu.id ? by[w].id : id; }); }
+          by[r.name] = by[w]; delete by[w]; if (by[r.name].own) by[r.name].base = r.name;
+        });
+        var bei = r.beilage && list.filter(function (x) { return x.name === r.beilage; })[0], z = bei && bei.ingredients[0].name;
+        if (z && by[r.name] && !by[r.name].own && hat(by[r.name], z) && !hat(r, z)) raus[by[r.name].id] = 'r-' + r.beilage; // was: früherer Name, falls hier umbenannt
         if (!by[r.name]) { by[r.name] = { id: 'r-' + r.name, name: r.name, image_path: null }; D.recipes.push(by[r.name]); }
         if (!by[r.name].own) { by[r.name].name = r.name; by[r.name].ingredients = r.ingredients || []; by[r.name].steps = r.steps || ''; }
         by[r.name].kind = r.kind || ''; by[r.name].tags = r.tags || [];
       });
       list.forEach(function (r) { if (!by[r.name].own) by[r.name].follow_up = r.follow_up && by[r.follow_up] ? by[r.follow_up].id : null;
         by[r.name].follow_soft = r.follow_soft && by[r.follow_soft] ? by[r.follow_soft].id : null; });
+      D.plan.forEach(function (id, i) { if (raus[id]) addSalad(i, raus[id]); });
       saveD();
     }).catch(function (e) { if (!D.recipes.length) { D = null; throw e; } });
   };
@@ -209,7 +219,7 @@ function pickDay(i, id) {
   if (isFrei(id)) return setFrei(i, id);
   var p = S.plan.slice(), r = rec(id), soft = r && rec(r.follow_soft); p[i] = id;
   var add = soft && i + 1 < p.length && !p[i + 1] && p.indexOf(soft.id) < 0; if (add) p[i + 1] = soft.id;
-  if (!id) setSalad(i, null);
+  if (!id) setSalads(i, []);
   savePlan(p);
   if (add) toastUndo('Tag ' + (i + 2) + ': ' + soft.name + ' aus den restlichen Kartoffeln', function () { p = S.plan.slice(); if (p[i + 1] === soft.id) p[i + 1] = null; savePlan(p); });
 }
@@ -389,7 +399,7 @@ function ask(text, okLabel) {
 }
 
 /* Kategorien: ein Rezept kann mehrere haben ("tags" in rezepte.json) */
-var TAGS = ['Suppe', 'Nudeln', 'Reis', 'Kartoffeln', 'Hähnchen', 'Hackfleisch', 'Fleisch', 'Fisch', 'Fufu', 'Ofengericht', 'Vegetarisch', 'Süßes', 'Salat', 'Schnell', 'Resteessen'];
+var TAGS = ['Suppe', 'Nudeln', 'Reis', 'Kartoffeln', 'Hähnchen', 'Hackfleisch', 'Fleisch', 'Fisch', 'Fufu', 'Ofengericht', 'Vegetarisch', 'Süßes', 'Gemüse', 'Salat', 'Schnell', 'Resteessen'];
 
 /* Knöpfe für Tage ohne Kochen */
 function freiBtns(current) {
@@ -398,11 +408,11 @@ function freiBtns(current) {
 }
 
 /* Auswahl eines Gerichts (Eltern und Kinder) */
-function pickRecipe(title, current, cb, kind) {
+function pickRecipe(title, current, cb, kind, skip) {
   var q = '', on = [];
   function found() {
     return S.recipes.filter(function (r) {
-      return (r.kind || '') === (kind || '') && (!q || r.name.toLowerCase().indexOf(q) >= 0) && on.every(function (t) { return (r.tags || []).indexOf(t) >= 0; });
+      return (r.kind || '') === (kind || '') && (skip || []).indexOf(r.id) < 0 && (!q || r.name.toLowerCase().indexOf(q) >= 0) && on.every(function (t) { return (r.tags || []).indexOf(t) >= 0; });
     });
   }
   // Nur Kategorien zeigen, die noch zu einem Treffer führen
@@ -501,7 +511,7 @@ function renderWeek() {
     '<button class="btn sm" type="button" data-act="newweek">Neue Woche</button></div><div class="wgrid">';
   S.plan.forEach(function (id, i) {
     var r = rec(id), lock = lockedBy(S.plan, i);
-    var de = dessertOf(i), sa = saladOf(i), tag = '<span class="wtag">Tag ' + (i + 1) + '</span>' + (lock >= 0 || softFrom(S.plan, i) ? '<span class="wrest">Reste</span>' : '');
+    var de = dessertOf(i), sa = saladsOf(i), tag = '<span class="wtag">Tag ' + (i + 1) + '</span>' + (lock >= 0 || softFrom(S.plan, i) ? '<span class="wrest">Reste</span>' : '');
     if (r) html += '<button type="button" class="wtile" data-open="' + i + '">' + '<span class="wpic">' + picHtml(r) + desDot(de) + salDot(sa) + '</span>' + tag + '<b>' + esc(r.name) + '</b></button>';
     else html += '<button type="button" class="wtile empty" data-act="pick" data-i="' + i + '"><span class="wplus">+</span>' + tag + '<b>Gericht wählen</b></button>';
   });
@@ -514,9 +524,15 @@ function desDot(de) {
   return '<span class="desdot" title="' + esc(de.name) + '">' + (src ? '<img src="' + esc(src) + '" alt="Nachtisch: ' + esc(de.name) + '">' : '<svg viewBox="0 0 40 40" role="img" aria-label="Nachtisch: ' + esc(de.name) + '"><path d="M8 20h24l-3 9a4 4 0 0 1-4 3H15a4 4 0 0 1-4-3z" fill="#a9d6ff"/><path d="M8 20a6 6 0 0 1 5-8 8 8 0 0 1 14 0 6 6 0 0 1 5 8z" fill="#fff1bf"/><circle cx="20" cy="8" r="3.4" fill="#d9467f"/><path d="M15 16l2 1M23 15l2 1M19 18l2-1" stroke="#8a5a3c" stroke-width="2" stroke-linecap="round"/></svg>') + '</span>';
 }
 
-/* Links im Bild: Salat als Beilage */
-function salDot(sa) {
-  if (!sa) return ''; var src = fotoOf(sa), label = 'Salat: ' + esc(sa.name);
+/* Links im Bild: Gemüse und Salat als Beilage, höchstens zwei Kreise */
+function salDot(list) {
+  if (!list.length) return '';
+  var more = list.length > 2, rest = list.slice(1).map(function (x) { return x.name; }).join(', ');
+  return '<span class="saldots">' + list.slice(0, more ? 1 : 2).map(salDot1).join('') + (more ? '<span class="desdot saldot more" title="' + esc(rest) + '" aria-label="' + esc(rest) + '">+' + (list.length - 1) + '</span>' : '') + '</span>';
+}
+function salDot1(sa) {
+  var src = fotoOf(sa), gem = (sa.tags || []).indexOf('Gemüse') >= 0, label = (gem ? 'Gemüse: ' : 'Salat: ') + esc(sa.name);
+  if (!src && gem) return '<span class="desdot saldot" title="' + esc(sa.name) + '"><svg viewBox="0 0 40 40" role="img" aria-label="' + label + '"><path d="M16 21h8l-1 6 1 7h-8l1-7z" fill="#a8d98a"/><path d="M17 27l-5-6M23 27l5-6" stroke="#a8d98a" stroke-width="3.5" stroke-linecap="round"/><circle cx="11" cy="18" r="6" fill="#5fae5c"/><circle cx="29" cy="18" r="6" fill="#5fae5c"/><circle cx="20" cy="13" r="8" fill="#74c270"/><circle cx="20" cy="20" r="4.5" fill="#5fae5c"/><path d="M16 11q2-2 4-1M22 15q2-1 3 0" fill="none" stroke="#a8e0a2" stroke-width="1.6" stroke-linecap="round"/></svg></span>';
   return '<span class="desdot saldot" title="' + esc(sa.name) + '">' + (src ? '<img src="' + esc(src) + '" alt="' + label + '">' : '<svg viewBox="0 0 40 40" role="img" aria-label="' + label + '"><path d="M7 21c-2-6 3-10 7-8 1-6 10-7 12-1 5-2 9 3 7 9z" fill="#8fd08a"/><path d="M14 13c1 3 2 5 2 8M26 12c-1 3-2 6-2 9" fill="none" stroke="#5fae5c" stroke-width="1.6" stroke-linecap="round"/><circle cx="20" cy="17" r="3.6" fill="#ff8f7a"/><path d="M27 21l4-7 2.5 1.5-3 5.5z" fill="#ffab4a"/><path d="M5 20h30a15 13 0 0 1-9 13H14A15 13 0 0 1 5 20z" fill="#ffd9e6"/></svg>') + '</span>';
 }
 
@@ -524,13 +540,13 @@ function salDot(sa) {
 function openDay(i, back) {
   var r = rec(S.plan[i]); if (!r) return;
   if (isFrei(r.id)) return openFrei(i);
-  var st = S.settings, lock = lockedBy(S.plan, i), de = dessertOf(i), sa = saladOf(i);
+  var st = S.settings, lock = lockedBy(S.plan, i), de = dessertOf(i), sa = saladsOf(i);
   var html = '<div class="dayhead"><span class="daynum">Tag ' + (i + 1) + '</span><span class="date">' + esc(dayLabel(st.start_date, i)) + '</span>' +
     (lock >= 0 ? '<span class="chain">Reste von Tag ' + (lock + 1) + '</span>' : '') + '</div>' +
     '<div class="card big' + (back ? ' flipped' : '') + '" data-bigflip><div class="inner">' +
     '<div class="face front" role="button" tabindex="0" aria-label="' + esc(r.name) + ': Rezept zeigen">' + '<span class="wpic">' + picHtml(r, true) + desDot(de) + salDot(sa) + '</span><div class="fname">' + esc(r.name) + '<small>Rezept ↻</small></div></div>' +
     '<div class="face back">' + backHtml(r) + '</div></div></div>' +
-    '<div class="desrow"><button class="btn sm eaten" type="button" data-a="eaten">✓ Bereits gegessen</button>' + (sa ? '<button class="btn sm" type="button" data-a="salshow">' + esc(sa.name) + '</button><button class="btn ghost sm" type="button" data-a="salpick">Salat ändern</button>' : '<button class="btn ghost sm" type="button" data-a="salpick">+ Salat dazu</button>') + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') +
+    '<div class="desrow"><button class="btn sm eaten" type="button" data-a="eaten">✓ Bereits gegessen</button>' + sa.map(function (x) { return '<button class="btn sm" type="button" data-a="salshow" data-sal="' + esc(x.id) + '">' + esc(x.name) + '</button>'; }).join('') + '<button class="btn ghost sm" type="button" data-a="salpick">+ Gemüse / Salat</button>' + (de ? '<button class="btn sm" type="button" data-a="desshow">' + esc(de.name) + '</button><button class="btn ghost sm" type="button" data-a="despick">Nachtisch ändern</button>' : '<button class="btn ghost sm" type="button" data-a="despick">+ Nachtisch dazu</button>') +
     '<button class="btn ghost sm" type="button" data-a="frei">Nicht kochen</button>' + fotoBtns(r) + '</div><div class="bar">';
   if (lock >= 0) html += '<span class="note left">Wird automatisch mit Tag ' + (lock + 1) + ' geplant.</span>';
   else html += '<button class="btn sm left" type="button" data-a="pick">Anderes Gericht</button>' +
@@ -547,11 +563,11 @@ function openDay(i, back) {
     var a = b.dataset.a; $('#sheet').onclick = null; closeSheet();
     if (a === 'pick') pickRecipe('Tag ' + (i + 1) + ': Gericht wählen', S.plan[i], function (id) { pickDay(i, id); });
     else if (a === 'despick') pickRecipe('Nachtisch für Tag ' + (i + 1), de ? de.id : null, function (id) { setDessert(i, id); }, 'Nachtisch');
-    else if (a === 'salpick') pickRecipe('Salat für Tag ' + (i + 1), sa ? sa.id : null, function (id) { setSalad(i, id); render(); }, 'Salat');
+    else if (a === 'salpick') pickRecipe('Gemüse oder Salat für Tag ' + (i + 1), null, function (id) { addSalad(i, id); render(); openDay(i); }, 'Salat', sa.map(function (x) { return x.id; }));
     else if (a === 'frei') askFrei(i);
     else if (a === 'eaten') markEaten(i);
     else if (a === 'desshow') openDessert(i, dessertOf);
-    else if (a === 'salshow') openDessert(i, saladOf);
+    else if (a === 'salshow') openDessert(i, function () { return rec(b.dataset.sal); }, true);
     else if (a === 'up' || a === 'down') moveDay(i, a === 'up' ? -1 : 1);
   };
 }
@@ -584,14 +600,15 @@ function openFrei(i) {
   };
 }
 
-/* Nachtisch oder Salat ansehen (of: dessertOf oder saladOf) */
-function openDessert(i, of) {
+/* Nachtisch oder Beilage ansehen (of liefert das Rezept, sal: Gemüse/Salat, lässt sich hier entfernen) */
+function openDessert(i, of, sal) {
   var de = of(i); if (!de) return openDay(i);
-  openSheet('<div class="desview">' + (fotoOf(de) ? '<div class="desfoto">' + picHtml(de) + '</div>' : '') + backHtml(de).replace('<p class="hint">Antippen zum Umdrehen.</p>', '') + '</div><div class="desrow">' + fotoBtns(de) + '</div><div class="bar"><button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
-  bindFoto(function () { openDessert(i, of); });
+  openSheet('<div class="desview">' + (fotoOf(de) ? '<div class="desfoto">' + picHtml(de) + '</div>' : '') + backHtml(de).replace('<p class="hint">Antippen zum Umdrehen.</p>', '') + '</div><div class="desrow">' + fotoBtns(de) + '</div><div class="bar">' + (sal ? '<button class="btn ghost sm left" type="button" data-a="salrm">Weglassen</button>' : '') + '<button class="btn sm main" type="button" data-a="close">Schließen</button></div>');
+  bindFoto(function () { openDessert(i, of, sal); });
   $('#sheet').onclick = function (e) {
-    if (rzClick(e, de, function () { openDessert(i, of); })) return;
-    if (e.target.closest('[data-a]')) { $('#sheet').onclick = null; closeSheet(); openDay(i); }
+    if (rzClick(e, de, function () { openDessert(i, of, sal); })) return;
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    $('#sheet').onclick = null; closeSheet(); if (b.dataset.a === 'salrm') { removeSalad(i, de.id); render(); } openDay(i);
   };
 }
 
@@ -638,8 +655,8 @@ function shoppingList(only) {
   var map = {}, order = [];
   S.plan.forEach(function (id, i) {
     if (only && !only[i]) return;
-    var r = rec(id), de = dessertOf(i), sa = saladOf(i);
-    (r ? r.ingredients || [] : []).concat(de ? de.ingredients || [] : [], sa ? sa.ingredients || [] : []).forEach(function (it) {
+    var r = rec(id), de = dessertOf(i);
+    [].concat.apply(r ? r.ingredients || [] : [], [de].concat(saladsOf(i)).map(function (x) { return x ? x.ingredients || [] : []; })).forEach(function (it) {
       if (it.cat === 'Reste' || !it.name) return;
       var unit = it.unit || '', amt = it.amount == null || it.amount === '' ? null : +it.amount;
       if (unit === 'kg') { unit = 'g'; amt = amt == null ? null : amt * 1000; }
@@ -663,10 +680,13 @@ function qtyText(x) {
 function desserts() { return ls.get('desserts', {}); }
 function dessertOf(i) { return rec(desserts()[i]); }
 function setDessert(i, id) { var d = desserts(); if (id) d[i] = id; else delete d[i]; ls.set('desserts', d); render(); }
-/* Salat als Beilage zu einem Tag: auch nur auf diesem Gerät */
+/* Gemüse und Salat zu einem Tag (mehrere möglich, Liste von Ids): auch nur auf diesem Gerät */
 function salads() { return ls.get('salate', {}); }
-function saladOf(i) { return rec(salads()[i]); }
-function setSalad(i, id) { var s = salads(); if (id) s[i] = id; else delete s[i]; ls.set('salate', s); }
+function saladIds(i) { return [].concat(salads()[i] || []); } // früher stand hier nur eine Id
+function saladsOf(i) { return saladIds(i).map(rec).filter(Boolean); }
+function setSalads(i, ids) { var s = salads(); if (ids.length) s[i] = ids; else delete s[i]; ls.set('salate', s); }
+function addSalad(i, id) { var l = saladIds(i); if (l.indexOf(id) < 0) setSalads(i, l.concat([id])); }
+function removeSalad(i, id) { setSalads(i, saladIds(i).filter(function (x) { return x !== id; })); }
 var STAPLES = [['Brot', 'Brot & Backwaren'], ['Toast', 'Brot & Backwaren'], ['Brötchen', 'Brot & Backwaren'], ['Eier', 'Kühlregal'], ['Gouda', 'Kühlregal'], ['Butter', 'Kühlregal'], ['Hähnchenaufschnitt', 'Kühlregal'], ['Erdbeermarmelade', 'Vorrat'], ['Honig', 'Vorrat'], ['Nutella', 'Vorrat'], ['Obst', 'Obst & Gemüse'], ['Quetschies', 'Vorrat'], ['Kleine Brezeln', 'Vorrat'], ['Kekse', 'Vorrat']];
 function stapleHtml() {
   var st = ls.get('vorrat', {}), open = STAPLES.filter(function (x) { return !st[x[0]]; });
@@ -945,7 +965,7 @@ document.addEventListener('click', function (e) {
   if (w) { S.who = w.dataset.who || null; S.who ? ls.set('who', S.who) : ls.del('who'); S.planning = false; if (S.who === 'eltern') S.tab = 'woche'; load(); return; }
   if (t.closest('#who')) { if (S.planning) return; S.who = null; ls.del('who'); render(); return; }
   if (t.closest('#settings')) { openSettings(); return; }
-  if (t.closest('#refresh')) { load().then(function () { toast('Aktualisiert'); }); return; }
+  if (t.closest('#refresh')) { location.reload(); return; } // ganze Seite, damit auch die App selbst neu ist
   var pn = t.closest('[data-pin]'); if (pn) { pinKey(pn.dataset.pin); return; }
   var rx = t.closest('[data-rmextra]'); if (rx) { e.preventDefault(); ls.set('extras', extras().filter(function (x) { return x.id !== rx.dataset.rmextra; })); render(); return; }
   var sv = t.closest('[data-shopview]'); if (sv) { ls.set('shopview', sv.dataset.shopview); render(); return; }

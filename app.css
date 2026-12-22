@@ -294,11 +294,14 @@ body.kid .daynum{background:var(--band);border-radius:999px;padding:0 14px}
 .wpic{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .wpic .pic{flex:1}
 .desdot{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;overflow:hidden;background:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(90,40,80,.28);display:grid;place-items:center}
-.saldot{right:auto;left:8px}
+.saldots{position:absolute;left:8px;bottom:8px;display:flex;gap:4px}
+.saldot{position:static}
+.saldot.more{font-weight:800;color:var(--herb)}
 .desdot svg{width:32px;height:32px}
 .desdot img{width:100%;height:100%;object-fit:cover}
 .card.big .desdot{width:72px;height:72px;right:14px;bottom:14px}
-.card.big .saldot{right:auto;left:14px}
+.card.big .saldots{left:14px;bottom:14px;gap:8px}
+.card.big .saldot.more{font-size:24px}
 .card.big .desdot svg{width:52px;height:52px}
 .card.big .credit{right:auto;left:10px}
 
