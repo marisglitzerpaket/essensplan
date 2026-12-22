@@ -603,6 +603,27 @@
     "steps": "1. Backofen auf 180 °C Umluft vorheizen. Unterkeulen mit Öl, Paprikapulver, Salz und Pfeffer einreiben und auf ein Blech legen.\n2. Kartoffeln schälen, in sehr dünne Scheiben hobeln und in eine Auflaufform schichten.\n3. Sahne, Milch, gepressten Knoblauch, Salz, Pfeffer und Muskat verrühren und darübergießen. Käse darüberstreuen.\n4. Gratin und Keulen zusammen ca. 45 bis 50 Minuten backen, bis die Kartoffeln weich sind und der Fleischsaft klar ist.\n5. Brokkoli in Röschen teilen und mit wenig Salzwasser 6 bis 8 Minuten dünsten. Alles zusammen servieren."
   },
   {
+    "name": "Kartoffelgratin mit Fleisch, Möhrensalat und Brokkoli",
+    "tags": ["Kartoffeln", "Fleisch", "Ofengericht"],
+    "ingredients": [
+      {"amount": 1300, "unit": "g", "name": "Kartoffeln (festkochend)", "cat": "Obst & Gemüse"},
+      {"amount": 400, "unit": "ml", "name": "Sahne", "cat": "Kühlregal"},
+      {"amount": 200, "unit": "ml", "name": "Milch", "cat": "Kühlregal"},
+      {"amount": 200, "unit": "g", "name": "Geriebener Käse", "cat": "Kühlregal"},
+      {"amount": 1, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
+      {"amount": null, "unit": "", "name": "Muskat", "cat": "Gewürze"},
+      {"amount": 6, "unit": "Stück", "name": "Schweinesteaks (Rücken)", "cat": "Fleisch & Fisch"},
+      {"amount": 1, "unit": "TL", "name": "Paprikapulver", "cat": "Gewürze"},
+      {"amount": 600, "unit": "g", "name": "Möhren", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Stück", "name": "Äpfel", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "Stück", "name": "Zitrone", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "EL", "name": "Zucker", "cat": "Vorrat"},
+      {"amount": 5, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
+      {"amount": 600, "unit": "g", "name": "Brokkoli", "cat": "Obst & Gemüse"}
+    ],
+    "steps": "1. Backofen auf 180 °C Umluft vorheizen. Kartoffeln schälen, in sehr dünne Scheiben hobeln und in eine Auflaufform schichten.\n2. Sahne, Milch, gepressten Knoblauch, Salz, Pfeffer und Muskat verrühren und darübergießen. Käse darüberstreuen und ca. 45 bis 50 Minuten backen, bis die Kartoffeln weich sind.\n3. Möhren und Apfel raspeln. Mit Zitronensaft, 3 EL Öl, Zucker und etwas Salz mischen und ziehen lassen.\n4. Etwa 15 Minuten vor Ende der Backzeit die Steaks mit Salz, Pfeffer und Paprikapulver würzen und im restlichen Öl von jeder Seite 3 bis 4 Minuten braten, bis sie ganz durch sind.\n5. Brokkoli in Röschen teilen und mit wenig Salzwasser 6 bis 8 Minuten dünsten. Alles zusammen servieren."
+  },
+  {
     "name": "Hähnchenkeulen in Blumenkohlsoße mit Kartoffeln",
     "tags": ["Hähnchen", "Kartoffeln"],
     "follow_soft": "Bratkartoffeln mit Speck und Ei",
