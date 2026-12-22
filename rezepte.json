@@ -613,12 +613,15 @@
       {"amount": 200, "unit": "g", "name": "Geriebener Käse", "cat": "Kühlregal"},
       {"amount": 1, "unit": "Zehe", "name": "Knoblauch", "cat": "Obst & Gemüse"},
       {"amount": null, "unit": "", "name": "Muskat", "cat": "Gewürze"},
-      {"amount": 6, "unit": "Stück", "name": "Schweinesteaks (Rücken)", "cat": "Fleisch & Fisch"},
-      {"amount": 1, "unit": "TL", "name": "Paprikapulver", "cat": "Gewürze"},
+      {"amount": 1500, "unit": "g", "name": "Schweinenackenbraten (ohne Knochen)", "cat": "Fleisch & Fisch"},
+      {"amount": 2, "unit": "Stück", "name": "Zwiebeln", "cat": "Obst & Gemüse"},
+      {"amount": 1, "unit": "EL", "name": "Senf", "cat": "Vorrat"},
+      {"amount": 1, "unit": "EL", "name": "Gemüsebrühe (Pulver)", "cat": "Gewürze"},
+      {"amount": 2, "unit": "TL", "name": "Paprikapulver", "cat": "Gewürze"},
       {"amount": 2, "unit": "EL", "name": "Öl", "cat": "Vorrat"},
       {"amount": 800, "unit": "g", "name": "Brokkoli", "cat": "Obst & Gemüse"}
     ],
-    "steps": "1. Backofen auf 180 °C Umluft vorheizen. Kartoffeln schälen, in sehr dünne Scheiben hobeln und in eine Auflaufform schichten.\n2. Sahne, Milch, gepressten Knoblauch, Salz, Pfeffer und Muskat verrühren und darübergießen. Käse darüberstreuen und ca. 45 bis 50 Minuten backen, bis die Kartoffeln weich sind.\n3. Etwa 15 Minuten vor Ende der Backzeit die Steaks mit Salz, Pfeffer und Paprikapulver würzen und in Öl von jeder Seite 3 bis 4 Minuten braten, bis sie ganz durch sind.\n4. Brokkoli in Röschen teilen und mit wenig Salzwasser 6 bis 8 Minuten dünsten. Alles zusammen servieren."
+    "steps": "1. Backofen auf 160 °C Umluft vorheizen. Nackenbraten mit Senf, Paprikapulver, Salz und Pfeffer einreiben und in einem Bräter in Öl rundherum kräftig anbraten.\n2. Zwiebeln grob schneiden und kurz mitbraten. 500 ml Wasser und Brühpulver dazugeben und den Braten offen in den Ofen stellen. Er braucht insgesamt ca. 2 Stunden. Zwischendurch mit dem Bratensaft begießen.\n3. Kartoffeln schälen, in sehr dünne Scheiben hobeln und in eine Auflaufform schichten. Sahne, Milch, gepressten Knoblauch, Salz, Pfeffer und Muskat verrühren und darübergießen. Käse darüberstreuen.\n4. Nach etwa 1 Stunde das Gratin mit in den Ofen stellen und ca. 60 Minuten backen, bis die Kartoffeln weich sind. Wird der Käse zu dunkel, mit Alufolie abdecken.\n5. Der Braten ist fertig, wenn er innen 75 bis 80 °C hat. Herausnehmen und 10 Minuten ruhen lassen. Den Bratensaft mit den Zwiebeln pürieren und als Soße abschmecken.\n6. Brokkoli in Röschen teilen und mit wenig Salzwasser 6 bis 8 Minuten dünsten. Braten in Scheiben schneiden und alles zusammen servieren."
   },
   {
     "name": "Hähnchenkeulen in Blumenkohlsoße mit Kartoffeln",
